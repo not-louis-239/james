@@ -407,6 +407,9 @@ class InputBox[K](Element[K]):
         """Call this when the mouse goes up, even if the mouse isn't on
         the InputBox."""
 
+        if not self.visible:
+            return
+
         # Stop selecting
         self.mouse_selecting = False
 
@@ -417,6 +420,9 @@ class InputBox[K](Element[K]):
     def handle_input(self, events: list[pg.event.Event], dt_s: float) -> bool:
         """Handles user input (excluding mouse clicks)
         and returns True if `self`'s contents were changed."""
+
+        if not self.visible:
+            return False
 
         mods = pg.key.get_mods()
         old_contents = self.text
