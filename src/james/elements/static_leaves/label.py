@@ -32,7 +32,7 @@ class Label[K](Element[K]):
         ) -> None:
         super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip, interactive=True)
 
-        self.text = text
+        self._text = text
         self.font = font
         self.inset = inset
 
@@ -42,13 +42,14 @@ class Label[K](Element[K]):
         self.border_w = border_w
 
     def set_text(self, text: str) -> None:
-        old_text = self.text
-        self.text = text
-        if self.text != old_text:
+        old_text = self._text
+        self._text = text
+
+        if self._text != old_text:
             self.invalidate_layout()
 
     def preferred_size(self) -> tuple[int, int]:
-        text_w, text_h = self.font.size(self.text)
+        text_w, text_h = self.font.size(self._text)
         return (text_w + 2 * self.inset, text_h + 2 * self.inset)
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
@@ -60,7 +61,7 @@ class Label[K](Element[K]):
             pg.draw.rect(surface, theme[self.k_bg], self.rect)
 
         # Text
-        text = crop_text_to_fit(self.text, self.font, self.rect.width - 2 * self.inset)
+        text = crop_text_to_fit(self._text, self.font, self.rect.width - 2 * self.inset)
         text_surf = get_text_surf(self.font, text, theme[self.k_fg])
         surface.blit(text_surf, self.rect.inflate(-2 * self.inset, -2 * self.inset))
 

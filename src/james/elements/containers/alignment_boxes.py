@@ -216,9 +216,8 @@ class SBox[K](_Box[K]):
             strict: bool = False,
             hover_tooltip: Element | None = None
         ) -> None:
-        super().__init__(renderer=renderer, hover_tooltip=hover_tooltip)
+        super().__init__(child, renderer=renderer, hover_tooltip=hover_tooltip)
         self.child = child
-        self.children = [child]
 
         self.forced_width = forced_width
         self.forced_height = forced_height
