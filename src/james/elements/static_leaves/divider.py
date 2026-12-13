@@ -53,7 +53,12 @@ class Divider[K](Element[K]):
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         pg.draw.rect(surface, theme[self.k_fg], self.rect)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 

@@ -141,12 +141,20 @@ class Collapsible[K](Element[K]):
         self.expanded = not self.expanded
         self.invalidate_layout()
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
         if self.expanded:
-            self.trigger.draw_default(surface, theme)
-            self.content.draw_default(surface, theme)
+            children = (self.trigger, self.content)
         else:
-            self.trigger.draw_default(surface, theme)
+            children = (self.trigger,)
+
+        for child in children:
+            if visible_rect is None or child.rect.colliderect(visible_rect):
+                child.draw_default(surface, theme, visible_rect)

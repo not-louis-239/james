@@ -663,7 +663,12 @@ class InputBox[K](Element[K]):
     def layout(self, rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 

@@ -58,12 +58,17 @@ class _Box[K](Element[K]):
             for child in children:
                 self.add_child(child)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
         for child in self.children:
-            self.renderer(surface, child, theme)
+            self.renderer(surface, child, theme, visible_rect)
 
 class HBox[K](_Box[K]):
     """Horizontal box"""

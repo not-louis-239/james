@@ -34,5 +34,10 @@ class Spacer[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: Rect | None = None,
+        ) -> None:
         """Draws nothing, as a Spacer is invisible."""

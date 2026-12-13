@@ -129,7 +129,12 @@ class RectButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.rect(surface, theme[self.k_border], self.rect, self.border_w)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
@@ -197,7 +202,12 @@ class CircleButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.circle(surface, theme[self.k_border], self.rect.center, self.r, width=self.border_w)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 

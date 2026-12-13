@@ -44,9 +44,15 @@ class Group[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
         for child in self.children:
-            child.draw_default(surface, theme)
+            if visible_rect is None or child.rect.colliderect(visible_rect):
+                child.draw_default(surface, theme, visible_rect)

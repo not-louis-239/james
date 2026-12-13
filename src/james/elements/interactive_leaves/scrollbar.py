@@ -66,7 +66,12 @@ class Scrollbar[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: Rect | None = None,
+        ) -> None:
         centre_x = self.rect.x + self.rect.w // 2
 
         # Draw the groove first

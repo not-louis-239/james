@@ -57,13 +57,18 @@ class Panel[K](Element[K]):
         cw, ch = self.child.preferred_size()
         return (cw + 2 * self.horiz_padding, ch + 2 * self.vert_padding)
 
-    def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_primitive(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         """Draws a primitive panel background, followed by the Panel's child."""
         if self.k_bg is not None:
             pg.draw.rect(surface, theme[self.k_bg], self.rect)
 
         if self.child:
-            self.renderer(surface, self.child, theme)
+            self.renderer(surface, self.child, theme, visible_rect)
 
     def draw_default_border(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         if self.border_w and self.k_border is not None:
@@ -76,9 +81,14 @@ class Panel[K](Element[K]):
             child_rect = rect.inflate(-2 * self.horiz_padding, -2 * self.vert_padding)
             self.child.layout(child_rect)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
-        self.draw_primitive(surface, theme)
+        self.draw_primitive(surface, theme, visible_rect)
         self.draw_default_border(surface, theme)

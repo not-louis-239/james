@@ -226,7 +226,12 @@ class Element[K](ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         """Default draw behaviour. You can use this or make your
         own draw function if you need specialised behaviour."""
         raise NotImplementedError

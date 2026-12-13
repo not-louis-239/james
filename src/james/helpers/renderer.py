@@ -13,13 +13,25 @@
 # limitations under the License.
 
 
-from james.helpers.custom_types import DrawFunc
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from pygame import Rect, Surface
+from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+
+if TYPE_CHECKING:
+    from james.helpers.base_elem import Element
 
 
-def default_renderer(surface, element, theme) -> None:
+def default_renderer(surface: Surface, elem: Element, theme: SupportsGetItemColour, visible_rect: Rect | None = None) -> None:
     """This is the default renderer that James will use if the user does
     not set one. It calls the `draw_default` method on the given element."""
-    element.draw_default(surface, theme)
+
+    if visible_rect is not None and not elem.rect.colliderect(visible_rect):
+        return
+
+    elem.draw_default(surface, theme, visible_rect)
 
 
 DEFAULT_RENDERER: DrawFunc = default_renderer

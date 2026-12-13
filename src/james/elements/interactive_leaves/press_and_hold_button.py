@@ -84,8 +84,13 @@ class PressAndHoldButton[K](CircleButton[K]):
         else:
             self.duration_held = 0
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour) -> None:
-        super().draw_default(surface, theme)
+    def draw_default(
+            self,
+            surface: Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
+        super().draw_default(surface, theme, visible_rect)
 
         # Draw the gradually filling arc
         required_length = self.r * 2

@@ -152,11 +152,16 @@ class Table[K](Element[K]):
             cell_left = rect.left
             cell_top += row_heights[rn]
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 
         for row in self.children:
             for elem in row.children:
                 if elem.visible:
-                    self.renderer(surface, elem, theme)
+                    self.renderer(surface, elem, theme, visible_rect)

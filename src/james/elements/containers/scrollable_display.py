@@ -26,8 +26,8 @@ class ScrollableDisplay[K](Element[K]):
     Its height depends on the preferred size of the contents inside of the display."""
     def __init__(
             self, child: Element, *,
-            flex: float = 0,
-            shrink: float = 0.0,
+            flex: float = 0.0,
+            shrink: float = 1.0,
             renderer: DrawFunc | None = None,
             k_bg: K | None = None,
             k_border: K | None = None,
@@ -70,8 +70,9 @@ class ScrollableDisplay[K](Element[K]):
             self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
 
         # Then redraw the content
+        visible_rect = self._get_displayable_rect()
         self.internal_surface.fill((0, 0, 0, 0))
-        self.renderer(self.internal_surface, self.child, theme)
+        self.renderer(self.internal_surface, self.child, theme, visible_rect)
 
     def to_local(self, pos: tuple[int, int]) -> tuple[int, int]:
         dx, dy = pos[0] - self.rect.x, pos[1] - self.rect.y
@@ -139,7 +140,12 @@ class ScrollableDisplay[K](Element[K]):
         # Layout
         self.child.layout(child_rect)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_default(
+            self,
+            surface: pg.Surface,
+            theme: SupportsGetItemColour,
+            visible_rect: pg.Rect | None = None,
+        ) -> None:
         if not self.visible:
             return
 

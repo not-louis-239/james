@@ -13,17 +13,28 @@
 # limitations under the License.
 
 
-from collections.abc import Callable
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Protocol
 
-from pygame import Surface
+from pygame import Surface, Rect
 
 if TYPE_CHECKING:
     from james.helpers.base_elem import Element
 
 
+class DrawFunc(Protocol):
+    def __call__(
+            self,
+            surface: Surface,
+            elem: Element,
+            theme: SupportsGetItemColour,
+            visible_rect: Rect | None = None
+        ) -> None:
+        ...
+
+
 type Colour = tuple[int, int, int] | tuple[int, int, int, int]
-type DrawFunc = Callable[[Surface, Element, SupportsGetItemColour], None]
 type IntCoord2 = tuple[int, int]  # e.g. (width, height)
 
 

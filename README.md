@@ -155,7 +155,12 @@ A custom element only needs to define:
 
         # Then your custom layout code for any children goes here.
 
-    def draw_default(self, surface: pygame.Surface, theme: james.SupportsGetItemColour) -> None:
+    def draw_default(
+        self,
+        surface: pygame.Surface,
+        theme: james.SupportsGetItemColour,
+        visible_rect: pygame.Rect | None = None,
+    ) -> None:
         """Add your custom drawing code for your custom element here.
         Use `self.k_*` attributes to retrieve colours from the `theme`.
         such as `theme[self.k_bg]`, so you can use them in your drawing code."""
