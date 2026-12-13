@@ -168,6 +168,26 @@ def make_tinted_scaled_surface(surface: pg.Surface, colour: Colour, size: IntCoo
     return tinted
 
 
+def draw_translucent_rect(
+        surface: pg.Surface,
+        colour: Colour,
+        rect: pg.Rect | tuple[int, int, int, int]
+    ) -> None:
+    """Draw a borderless `rect` with a colour of `colour` onto the given `surface`,
+    using a separate surface if required to properly handle transparency."""
+
+    if len(colour) == 3 or colour[3] == 255:
+        pg.draw.rect(surface, colour, rect)
+        return
+
+    rect_size = rect.size if isinstance(rect, pg.Rect) else rect[2:4]
+    rect_topleft = rect.topleft if isinstance(rect, pg.Rect) else rect[:2]
+
+    coloured_surface = pg.Surface(rect_size, pg.SRCALPHA)
+    coloured_surface.fill(colour)
+    surface.blit(coloured_surface, rect_topleft)
+
+
 @overload
 def clamp(val: int, low: int, high: int) -> int: ...
 @overload

@@ -20,7 +20,7 @@ import pygame as pg
 
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
-from james.helpers.utils import clamp, get_text_surf, wrap_text
+from james.helpers.utils import clamp, get_text_surf, wrap_text, draw_translucent_rect
 
 _COMMAND_KEY = pg.KMOD_CTRL if sys.platform == "win32" else pg.KMOD_META
 
@@ -548,7 +548,7 @@ class InputBox[K](Element[K]):
 
         # Background
         if self.k_bg is not None:
-            pg.draw.rect(surface, theme[self.k_bg], self.rect)
+            draw_translucent_rect(surface, theme[self.k_bg], self.rect)
 
         text_max_width = self.rect.width - 2 * self.inset
         text_top = self.rect.y + (self.rect.h - self.font.get_height()) // 2
@@ -560,7 +560,7 @@ class InputBox[K](Element[K]):
             left, right = min(self.selection_anchor, self.cursor_pos), max(self.selection_anchor, self.cursor_pos)
             select_left = text_left + max(0, self.font.size(self.text[:left])[0] - self.scroll_offset)
             select_right = text_left + min(text_max_width, self.font.size(self.text[:right])[0] - self.scroll_offset)
-            pg.draw.rect(surface, theme[self.k_bg_selection], (select_left, text_top, select_right - select_left, self.font.get_height()))
+            draw_translucent_rect(surface, theme[self.k_bg_selection], (select_left, text_top, select_right - select_left, self.font.get_height()))
 
         # Draw text if it is present
         if self.text:
