@@ -68,7 +68,8 @@ class _Box[K](Element[K]):
             return
 
         for child in self.children:
-            self.renderer(surface, child, theme, visible_rect)
+            if visible_rect is None or visible_rect.colliderect(child.rect):
+                self.renderer(surface, child, theme, visible_rect)
 
 class HBox[K](_Box[K]):
     """Horizontal box"""

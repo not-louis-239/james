@@ -71,7 +71,7 @@ class ScrollableDisplay[K](Element[K]):
 
         # Then redraw the content
         visible_rect = self._get_displayable_rect()
-        self.internal_surface.fill((0, 0, 0, 0))
+        self.internal_surface.fill((0, 0, 0, 0), visible_rect)
         self.renderer(self.internal_surface, self.child, theme, visible_rect)
 
     def to_local(self, pos: tuple[int, int]) -> tuple[int, int]:

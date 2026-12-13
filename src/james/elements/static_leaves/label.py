@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+from typing import Final
+
 import pygame as pg
 
 from james.helpers.base_elem import Element
@@ -32,9 +34,11 @@ class Label[K](Element[K]):
         ) -> None:
         super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip, interactive=True)
 
+        self._cached_preferred_size: tuple[int, int] | None = None
+
         self._text = text
-        self.font = font
-        self.inset = inset
+        self.font: Final = font
+        self.inset: Final = inset
 
         self.k_fg = k_fg
         self.k_bg = k_bg
@@ -46,11 +50,18 @@ class Label[K](Element[K]):
         self._text = text
 
         if self._text != old_text:
+            self._cached_preferred_size = None
             self.invalidate_layout()
 
-    def preferred_size(self) -> tuple[int, int]:
+    def _calculate_preferred_size(self) -> tuple[int, int]:
         text_w, text_h = self.font.size(self._text)
         return (text_w + 2 * self.inset, text_h + 2 * self.inset)
+
+    def preferred_size(self) -> tuple[int, int]:
+        if self._cached_preferred_size is None:
+            self._cached_preferred_size = self._calculate_preferred_size()
+
+        return self._cached_preferred_size
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         """Draws a label to a surface. If a `self.k_bg` is set and not None,
@@ -79,6 +90,9 @@ class Label[K](Element[K]):
             visible_rect: pg.Rect | None = None,
         ) -> None:
         if not self.visible:
+            return
+
+        if visible_rect and not self.rect.colliderect(visible_rect):
             return
 
         self.draw_primitive(surface, theme)
