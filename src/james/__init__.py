@@ -19,7 +19,6 @@ James - 'Just A Modular Element Structure'
 UI library for pygame, designed to be modular and easy to use, with NO RECTS in your constructors.
 """
 
-
 from james.elements.collapsibles import collapsible
 from james.elements.containers import (
     alignment_boxes,
@@ -72,4 +71,5 @@ PressAndHoldButton = press_and_hold_button.PressAndHoldButton
 # Static elements
 Spacer = spacer.Spacer
 Label = label.Label
+TextAlign = label.TextAlign
 Divider = divider.Divider
