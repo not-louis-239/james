@@ -83,6 +83,11 @@ class Element[K](ABC):
     def update(self, dt_s: float) -> None:
         """Note: only updates `self`, not its children."""
 
+    def handle_event(self, event: pg.Event) -> bool:
+        """Process an event and return True if the event was consumed,
+        otherwise return False."""
+        return False
+
     def invalidate_layout(self) -> None:
         """Invalidate the layout of the element, and propagate it upwards."""
         self.layout_dirty = True
@@ -171,8 +176,18 @@ class Element[K](ABC):
         (self.hide if self.visible else self.show)()
 
     def to_local(self, pos: tuple[int, int]) -> tuple[int, int]:
-        """Convert a global position to a local position within this element."""
+        """Convert a position from the next layer up to a local position
+        within this element."""
         return pos
+
+    def global_to_local(self, global_pos: tuple[int, int]) -> tuple[int, int]:
+        """Convert a global position to a position in this element's parent's
+        local coordinate space, traversing the full element tree."""
+
+        local_pos = global_pos
+        for elem in [*self.parents[::-1], self]:
+            local_pos = elem.to_local(local_pos)
+        return local_pos
 
     def contains_point(self, pos: tuple[int, int]) -> bool:
         """Return whether an `Element` encompasses a point at `pos`

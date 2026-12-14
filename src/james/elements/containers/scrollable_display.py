@@ -101,8 +101,20 @@ class ScrollableDisplay[K](Element[K]):
         self.update_physics_bounds()
         self.physics.update(dt_s=dt_s)
 
-    def handle_scroll(self, event: pg.event.Event) -> None:
+    def handle_event(self, event: pg.Event) -> bool:
+        if event.type != pg.MOUSEWHEEL:
+            return False
+
+        root: Element = self
+        while root.parent is not None:
+            root = root.parent
+
+        hit = root.hit_test(pg.mouse.get_pos())
+        if hit is None or (hit is not self and self not in hit.parents):
+            return False
+
         self.physics.handle_scroll(event)
+        return True
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         """Draw the content of `self` to the given surface (borderless)."""
