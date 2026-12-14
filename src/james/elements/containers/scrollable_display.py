@@ -98,9 +98,7 @@ class ScrollableDisplay[K](Element[K]):
         )
 
     def update(self, dt_s: float) -> None:
-        child_max_x, child_max_y = self.child.preferred_size()
-        self.physics.disp_botright.x = max(0, child_max_x - self.rect.width)
-        self.physics.disp_botright.y = max(0, child_max_y - self.rect.height)
+        self.update_physics_bounds()
         self.physics.update(dt_s=dt_s)
 
     def handle_scroll(self, event: pg.event.Event) -> None:
@@ -128,6 +126,19 @@ class ScrollableDisplay[K](Element[K]):
         # A ScrollableDisplay takes on the preferred size of its child
         # so that it doesn't have to scroll if it doesn't need to.
         return self.child.preferred_size()
+
+    def scroll_to_top(self) -> None:
+        self.physics.disp[1] = self.physics.disp_topleft[1]
+
+    def scroll_to_bottom(self) -> None:
+        self.physics.disp[1] = self.physics.disp_botright[1]
+
+    def update_physics_bounds(self) -> None:
+        """Update internal physics bounds without affecting `self`."""
+
+        child_max_x, child_max_y = self.child.preferred_size()
+        self.physics.disp_botright.x = max(0, child_max_x - self.rect.width)
+        self.physics.disp_botright.y = max(0, child_max_y - self.rect.height)
 
     def layout(self, rect: pg.Rect) -> None:
         # Layout oneself to the rect to which it has been assigned (from a parent)
