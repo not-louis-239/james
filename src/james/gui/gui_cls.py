@@ -20,6 +20,7 @@ from james.helpers import renderer as _renderer
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
 
+
 # This is an alias for clarity.
 # By default, an element's tooltip is `None`, which shows no tooltip,
 # but if it is nested inside an element that has one, shows that element's tooltip
@@ -59,6 +60,13 @@ class GUI:
 
         self.hovered: Element | None = None
         self.pressed: Element | None = None
+
+        # Keyboard input follows the most recently clicked focusable element.
+        self.focused: Element | None = None
+
+        # Keep motion and release events on the element that received the press.
+        self._pointer_capture: Element | None = None
+
         self.tooltip_margin = hover_tooltip_margin
         self.work_surface: pg.Surface = DUMMY_SURFACE
         self._set_renderer(renderer)
@@ -73,6 +81,88 @@ class GUI:
 
     def _set_renderer(self, renderer: DrawFunc | None) -> None:
         self.renderer = renderer or _renderer.DEFAULT_RENDERER
+
+    def _dispatch_to_target(self, target: Element, event: pg.Event) -> bool:
+        # Walk the hit element's ancestors so containers can handle bubbled events.
+        consumed = False
+        current: Element | None = target
+        while current is not None:
+            consumed |= current.handle_event(event)
+            current = current.parent
+        return consumed
+
+    def _dispatch_pointer_event(
+            self, event: pg.Event, pos: tuple[int, int]
+        ) -> tuple[bool, Element | None]:
+        # Let lower layers try only when the higher hit path declines the event.
+        for root in self.layers[::-1]:
+            if (target := root.hit_test(pos)) is None:
+                continue
+            if self._dispatch_to_target(target, event):
+                return True, target
+        return False, None
+
+    @staticmethod
+    def _get_focusable(target: Element | None) -> Element | None:
+        current = target
+        while current is not None:
+            if current.focusable:
+                return current
+            current = current.parent
+        return None
+
+    def handle_event(self, event: pg.Event) -> bool:
+        """
+        Handle an event and return `True` if the event was
+        consumed, otherwise return `False`.
+          - Redirects pointer events to the topmost element that
+            was hit, or lets the event fall through if no element
+            accepts it.
+          - Redirects keyboard events to the currently focused
+            element.
+        """
+
+        pointer_events = (
+            pg.MOUSEBUTTONDOWN,
+            pg.MOUSEBUTTONUP,
+            pg.MOUSEMOTION,
+            pg.MOUSEWHEEL,
+        )
+
+        if event.type in pointer_events:
+            # Prefer the event's position so queued events use their own coordinates.
+            pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+
+            if event.type == pg.MOUSEBUTTONDOWN:
+                previous_focus = self.focused
+                next_focus = self._get_focusable(self.hit_test(pos))
+                blurred = False
+                # Give the old focus a chance to clear its active state on outside clicks.
+                if previous_focus is not None and previous_focus is not next_focus:
+                    blurred = previous_focus.handle_event(event)
+
+                consumed, target = self._dispatch_pointer_event(event, pos)
+                self.focused = self._get_focusable(target)
+                self._pointer_capture = target if consumed else None
+                return consumed or blurred
+
+            if event.type == pg.MOUSEBUTTONUP:
+                captured = self._pointer_capture
+                self._pointer_capture = None
+                if captured is not None:
+                    return self._dispatch_to_target(captured, event)
+
+            if event.type == pg.MOUSEMOTION and self._pointer_capture is not None:
+                return self._dispatch_to_target(self._pointer_capture, event)
+
+            consumed, _ = self._dispatch_pointer_event(event, pos)
+            return consumed
+
+        if event.type in (pg.KEYDOWN, pg.KEYUP, pg.TEXTINPUT, pg.TEXTEDITING):
+            if self.focused is not None:
+                return self._dispatch_to_target(self.focused, event)
+
+        return False
 
     def hit_test(self, pos: tuple[int, int]) -> Element | None:
         """Returns the element under the given position,

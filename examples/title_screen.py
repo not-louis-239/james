@@ -121,6 +121,7 @@ def main():
         for ev in events:
             if ev.type == pg.QUIT:
                 running = False
+            gui.handle_event(ev)
 
         gui.update(dt_s)
         screen.fill(THEME[ThemeKey.BG])

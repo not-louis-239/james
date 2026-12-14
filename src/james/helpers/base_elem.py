@@ -25,6 +25,9 @@ from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
 
 
 class Element[K](ABC):
+    # GUI dispatch sends keyboard input only to elements that opt in.
+    focusable: bool = False
+
     def __init__(
             self, *, flex: float = 0.0, shrink: float = 0.0,
             interactive: bool = False,

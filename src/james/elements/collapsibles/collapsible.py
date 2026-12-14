@@ -15,6 +15,7 @@
 
 from typing import Literal
 
+import pygame as pg
 from pygame import Rect, Surface
 
 from james.helpers.base_elem import Element
@@ -30,7 +31,10 @@ class Collapsible[K](Element[K]):
             expand_direction: Literal["up", "down", "left", "right"] = "down",
             hover_tooltip: Element | None = None,
         ) -> None:
-        super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip)
+        super().__init__(
+            flex=flex, shrink=shrink, interactive=True,
+            hover_tooltip=hover_tooltip
+        )
 
         self.trigger = trigger
         self.content = content
@@ -41,6 +45,8 @@ class Collapsible[K](Element[K]):
         self.add_child(content)
 
         self.expanded = False
+        # Toggle only when the release matches a press that began on the trigger.
+        self._trigger_pressed = False
 
     def preferred_size(self) -> tuple[int, int]:
         trigger_w, trigger_h = self.trigger.preferred_size()
@@ -140,6 +146,27 @@ class Collapsible[K](Element[K]):
     def toggle(self) -> None:
         self.expanded = not self.expanded
         self.invalidate_layout()
+
+    def handle_event(self, event: pg.Event) -> bool:
+        if event.type not in (pg.MOUSEBUTTONDOWN, pg.MOUSEBUTTONUP):
+            return False
+
+        if event.button != 1 or not self.visible or self.disabled:
+            return False
+
+        pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+        if event.type == pg.MOUSEBUTTONDOWN:
+            self._trigger_pressed = self.trigger.contains_point(
+                self.global_to_local(pos)
+            )
+            return self._trigger_pressed
+
+        trigger_pressed = self._trigger_pressed
+        self._trigger_pressed = False
+        if trigger_pressed and self.trigger.contains_point(self.global_to_local(pos)):
+            self.toggle()
+            return True
+        return False
 
     def draw_default(
             self,

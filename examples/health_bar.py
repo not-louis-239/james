@@ -126,7 +126,7 @@ def main():
                 inset=15
             ),
             HBox(
-                damage_button := RectButton(
+                RectButton(
                     flex=1,
                     text="Take Damage",
                     k_bg_colour="bg",
@@ -135,8 +135,9 @@ def main():
                     k_fg_colour="fg",
                     font=font,
                     inset=15,
+                    on_click=lambda: bar.set_health(bar.current_health - 5),
                 ),
-                heal_button := RectButton(
+                RectButton(
                     flex=1,
                     text="Heal",
                     k_bg_colour="bg",
@@ -145,6 +146,7 @@ def main():
                     k_fg_colour="fg",
                     font=font,
                     inset=15,
+                    on_click=lambda: bar.set_health(bar.current_health + 5),
                 ),
                 gap=30,
             ),
@@ -165,17 +167,11 @@ def main():
         events = pg.event.get()
 
         dt_s = clock.tick(fps) / 1000.0
-        elem = gui.hit_test(pg.mouse.get_pos())
 
         for ev in events:
             if ev.type == pg.QUIT:
                 running = False
-
-            if ev.type == pg.MOUSEBUTTONDOWN and ev.button == 1:
-                if elem is damage_button:
-                    bar.set_health(bar.current_health - 5)
-                if elem is heal_button:
-                    bar.set_health(bar.current_health + 5)
+            gui.handle_event(ev)
 
         gui.update(dt_s)
         screen.fill((0, 0, 0))

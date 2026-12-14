@@ -14,8 +14,10 @@
 
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
+from collections.abc import Callable
 import pygame as pg
 from pygame import Font, Surface
 
@@ -39,7 +41,8 @@ class PressAndHoldButton[K](CircleButton[K]):
             k_border_colour: K | None = None, k_border_hovered: K | None = None, k_border_pressed: K | None = None,
             k_fg_arc: K,
             border_w: int = 0, hover_tooltip: Element | None = None,
-            hold_duration_secs: float = 2.5
+            hold_duration_secs: float = 2.5,
+            on_click: Callable[[], None] | None = None
         ) -> None:
 
         super().__init__(
@@ -48,7 +51,7 @@ class PressAndHoldButton[K](CircleButton[K]):
             k_bg_colour=k_bg_colour, k_bg_hovered=k_bg_hovered, k_bg_pressed=k_bg_pressed,
             k_fg_colour=k_fg_colour, k_fg_hovered=k_fg_hovered, k_fg_pressed=k_fg_pressed,
             k_border_colour=k_border_colour, k_border_hovered=k_border_hovered, k_border_pressed=k_border_pressed,
-            border_w=border_w, hover_tooltip=hover_tooltip
+            border_w=border_w, hover_tooltip=hover_tooltip, on_click=on_click,
         )
 
         self.work_surface = DUMMY_SURFACE
@@ -57,6 +60,18 @@ class PressAndHoldButton[K](CircleButton[K]):
         self.hold_duration_secs = hold_duration_secs
         self.duration_held = 0
         self.k_fg_arc = k_fg_arc
+
+    def handle_event(self, event: pg.Event) -> bool:
+        if event.type == pg.MOUSEBUTTONDOWN and event.button == 1:
+            self.duration_held = 0
+        handled = super().handle_event(event)
+        if event.type == pg.MOUSEBUTTONUP and event.button == 1:
+            self.duration_held = 0
+        return handled
+
+    def _should_activate(self) -> bool:
+        # The inherited click callback is eligible only after a complete hold.
+        return self.is_full
 
     def refresh_work_surfaces(self, required_size: tuple[int, int]) -> None:
         """Create a new surface of the `required_size` if it isn't already,
