@@ -212,13 +212,13 @@ class GUI:
         `layout()` allows passing in a singular `pg.Rect` to use
         for laying out ALL layers in the GUI."""
 
-        if len(rects) != len(self.layers):
-            raise ValueError("The number of layout rects must match the number of layers")
-
         if not isinstance(rects, list):
             for root in self.layers:
                 root.layout(rects)
             return
+
+        if len(rects) != len(self.layers):
+            raise ValueError("The number of layout rects must match the number of layers")
 
         for root, rect in zip(self.layers, rects):
             if rect is not None:
