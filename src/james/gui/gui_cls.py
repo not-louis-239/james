@@ -204,13 +204,21 @@ class GUI:
 
             self.pressed = new_pressed
 
-    def layout(self, rects: list[pg.Rect | None]) -> None:
+    def layout(self, rects: list[pg.Rect | None] | pg.Rect) -> None:
         """Lay out layers according to `rects`.
         The number of rects must be equal to the number of layers.
-        Use `None` as an entry in rects to leave a layer unchanged."""
+        Use `None` as an entry in rects to leave a layer unchanged.
+
+        `layout()` allows passing in a singular `pg.Rect` to use
+        for laying out ALL layers in the GUI."""
 
         if len(rects) != len(self.layers):
             raise ValueError("The number of layout rects must match the number of layers")
+
+        if not isinstance(rects, list):
+            for root in self.layers:
+                root.layout(rects)
+            return
 
         for root, rect in zip(self.layers, rects):
             if rect is not None:
