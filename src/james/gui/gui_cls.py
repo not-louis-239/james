@@ -135,14 +135,20 @@ class GUI:
 
             if event.type == pg.MOUSEBUTTONDOWN:
                 previous_focus = self.focused
-                next_focus = self._get_focusable(self.hit_test(pos))
+                consumed, target = self._dispatch_pointer_event(event, pos)
+                next_focus = self._get_focusable(target) if consumed else None
                 blurred = False
-                # Give the old focus a chance to clear its active state on outside clicks.
-                if previous_focus is not None and previous_focus is not next_focus:
+                # Only a consumed click on another focusable element changes focus.
+                if (
+                    next_focus is not None
+                    and previous_focus is not None
+                    and previous_focus is not next_focus
+                ):
                     blurred = previous_focus.handle_event(event)
 
-                consumed, target = self._dispatch_pointer_event(event, pos)
-                self.focused = self._get_focusable(target)
+                if next_focus is not None:
+                    self.focused = next_focus
+
                 self._pointer_capture = target if consumed else None
                 return consumed or blurred
 
