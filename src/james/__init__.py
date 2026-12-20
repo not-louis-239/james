@@ -35,7 +35,7 @@ from james.elements.interactive_leaves import (
 )
 from james.elements.static_leaves import divider, label, spacer
 from james.gui import gui_cls
-from james.helpers import base_elem, custom_types, renderer, utils
+from james.helpers import base_elem, custom_types, enums, renderer, utils
 
 # Renderer / GUI
 set_default_renderer = renderer.set_default_renderer
@@ -46,8 +46,9 @@ NO_TOOLTIP = gui_cls.NO_TOOLTIP
 Element = base_elem.Element
 Colour = custom_types.Colour
 SupportsGetItemColour = custom_types.SupportsGetItemColour
-HAlign = alignment_boxes.HAlign
-VAlign = alignment_boxes.VAlign
+Axis = enums.Axis
+HAlign = enums.HAlign
+VAlign = enums.VAlign
 AmbientMessage = utils.AmbientMessage
 get_text_surf = utils.get_text_surf
 
@@ -71,5 +72,5 @@ PressAndHoldButton = press_and_hold_button.PressAndHoldButton
 # Static elements
 Spacer = spacer.Spacer
 Label = label.Label
-TextAlign = label.TextAlign
+TextAlign = enums.TextAlign
 Divider = divider.Divider

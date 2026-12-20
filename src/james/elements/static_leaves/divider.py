@@ -13,12 +13,11 @@
 # limitations under the License.
 
 
-from typing import Literal
-
 import pygame as pg
 
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
+from james.helpers.enums import Axis
 
 
 class Divider[K](Element[K]):
@@ -27,8 +26,8 @@ class Divider[K](Element[K]):
 
     def __init__(
             self, *,
-            flex: int = 1,
-            orientation: Literal["horiz", "vert"] = "horiz",
+            flex: float = 1.0,
+            orientation: Axis = Axis.HORIZONTAL,
             k_fg: K, thickness: int = 2,
             hover_tooltip: Element | None = None,
         ) -> None:
@@ -38,16 +37,28 @@ class Divider[K](Element[K]):
         self.k_fg = k_fg
         self.thickness = thickness
 
+    def flex_for(self, axis: Axis) -> float:
+        if axis is self.orientation:
+            return self.flex
+        return 0
+
     def preferred_size(self) -> tuple[int, int]:
         """A divider is a visual decoration with no inherent width nor
         inherent height. Therefore, it's preferred size is 0 on the
         axis along which it is oriented, and its width along the other one."""
 
-        if self.orientation == "vert":
+        if self.orientation == Axis.VERTICAL:
             return (self.thickness, 0)
         return (0, self.thickness)
 
     def layout(self, rect: pg.Rect) -> None:
+        if self.orientation == Axis.HORIZONTAL:
+            height = min(self.thickness, rect.height)
+            rect = pg.Rect(rect.x, rect.centery - height // 2, rect.width, height)
+        else:
+            width = min(self.thickness, rect.width)
+            rect = pg.Rect(rect.centerx - width // 2, rect.y, width, rect.height)
+
         self.assign_rect(rect)
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:

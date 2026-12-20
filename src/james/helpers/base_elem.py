@@ -22,6 +22,7 @@ import pygame as pg
 from james._internals.constants import HITBOX_COLOUR_0, HITBOX_W
 from james.helpers import renderer as _renderer
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.enums import Axis
 
 
 class Element[K](ABC):
@@ -68,6 +69,10 @@ class Element[K](ABC):
         # attributes on the base Element.
         # Custom renderers receive the concrete Element or inherited instance,
         # so they can access any attributes defined by that element directly.
+
+    def flex_for(self, axis: Axis) -> float:
+        """Return this element's flex weight along an arrangement axis."""
+        return self.flex
 
     def draw_hitbox(self, surface: pg.Surface) -> None:
         """Draw the hitbox of the UI element."""
