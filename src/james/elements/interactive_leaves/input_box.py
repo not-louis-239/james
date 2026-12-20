@@ -40,7 +40,7 @@ class InputBox[K](Element[K]):
     To wire this up to your event system, use the `handle_event` method
     for processing incoming events."""
 
-    CURSOR_FLASH_INTERVAL = 0.75
+    cursor_flash_interval = 0.75
     CURSOR_VISUAL_W = 2
 
     # Keep keyboard input directed here after the pointer leaves the box.
@@ -415,7 +415,7 @@ class InputBox[K](Element[K]):
 
     def update(self, dt_s: float) -> None:
         if self.active:
-            self.cursor_flash_time = (self.cursor_flash_time + dt_s) % self.CURSOR_FLASH_INTERVAL
+            self.cursor_flash_time = (self.cursor_flash_time + dt_s) % self.cursor_flash_interval
         else:
             self.cursor_flash_time = 0
 
@@ -599,7 +599,7 @@ class InputBox[K](Element[K]):
 
     def draw_cursor(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         # Draw the cursor
-        if self.active and self.cursor_flash_time < self.CURSOR_FLASH_INTERVAL * 0.5:
+        if self.active and self.cursor_flash_time < self.cursor_flash_interval * 0.5:
             cursor_x = self.rect.x + self.inset + (
                 0 if not self.text else clamp(
                     self.font.size(self.text[:self.cursor_pos])[0] - self.scroll_offset,
@@ -690,3 +690,6 @@ class InputBox[K](Element[K]):
         self.draw_tooltip(surface, theme)
         self.draw_default_tooltip_border(surface, theme)
 
+
+def set_cursor_flash_interval(interval: float) -> None:
+    InputBox.cursor_flash_interval = interval

@@ -25,7 +25,7 @@ from james.elements.containers.panel import Panel
 from james.elements.containers.scrollable_display import ScrollableDisplay
 from james.elements.containers.table import Table
 from james.elements.interactive_leaves.button import CircleButton, RectButton
-from james.elements.interactive_leaves.input_box import InputBox
+from james.elements.interactive_leaves.input_box import InputBox, set_cursor_flash_interval
 from james.elements.interactive_leaves.press_and_hold_button import PressAndHoldButton
 from james.elements.interactive_leaves.scrollbar import Scrollbar
 from james.elements.interactive_leaves.slider import Slider
@@ -69,4 +69,5 @@ __all__ = [
     "VAlign",
     "get_text_surf",
     "set_default_renderer",
+    "set_cursor_flash_interval"
 ]
