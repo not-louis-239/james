@@ -20,6 +20,7 @@ from typing import overload
 import pygame as pg
 
 from james._internals.constants import DUMMY_BLACK
+from james.helpers.base_elem import Element
 from james.helpers.custom_types import Colour, IntCoord2
 
 
@@ -195,3 +196,17 @@ def clamp(val: float, low: float, high: float) -> float: ...
 def clamp(val: float, low: float, high: float) -> float:
     """Clamp a value between `low` and `high`."""
     return max(min(val, high), low)
+
+
+def contains_element(container: Element, target: Element) -> bool:
+    """Check if a container contains a target element.
+    If the container and target are the same element, return True."""
+
+    if container is target:
+        return True
+
+    for child in container.children:
+        if contains_element(child, target):
+            return True
+
+    return False

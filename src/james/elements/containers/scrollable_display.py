@@ -19,6 +19,8 @@ from james._internals.constants import DUMMY_SURFACE
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
 from james.helpers.scroll_physics import ScrollPhysics
+from james.helpers.utils import contains_element, clamp
+from james.helpers.enums import HAlign, VAlign
 
 
 class ScrollableDisplay[K](Element[K]):
@@ -53,6 +55,55 @@ class ScrollableDisplay[K](Element[K]):
 
         self.min_internal_w = min_internal_w
         self.min_internal_h = min_internal_h
+
+    def jump_to(
+        self,
+        element: Element,
+        halign: HAlign | None = None,
+        valign: VAlign | None = None,
+        # TODO: add an optional `animation_time_s` to jump with animation
+    ) -> None:
+        """Jump the ScrollableDisplay so that a specific element aligns with the specified anchors,
+        resetting velocity upon jumping."""
+
+        # Validate containment
+        if not contains_element(self, element):
+            raise ValueError(
+                f"Cannot jump to an element not in this ScrollableDisplay: "
+                f"'{type(element).__name__}'"
+            )
+
+        if element is self:
+            raise ValueError("Cannot jump a ScrollableDisplay to itself")
+
+        halign = halign or HAlign.LEFT
+        valign = valign or VAlign.TOP
+
+        rect = element.rect
+        viewport = self.rect
+
+        # Calculate horizontal displacement
+        match halign:
+            case HAlign.LEFT:
+                x = rect.left
+            case HAlign.CENTRE:
+                x = rect.centerx - viewport.width / 2
+            case HAlign.RIGHT:
+                x = rect.right - viewport.width
+
+        # Calculate vertical displacement
+        match valign:
+            case VAlign.TOP:
+                y = rect.top
+            case VAlign.CENTRE:
+                y = rect.centery - viewport.height / 2
+            case VAlign.BOTTOM:
+                y = rect.bottom - viewport.height
+
+        self.physics.disp.update(x, y)
+        self.physics.disp.x = clamp(self.physics.disp.x, self.physics.disp_topleft.x, self.physics.disp_botright.x)
+        self.physics.disp.y = clamp(self.physics.disp.y, self.physics.disp_topleft.y, self.physics.disp_botright.y)
+        self.physics.vel.update(0)
 
     def _calc_internal_rect(self) -> pg.Rect:
         child_preferred_w, child_preferred_h = self.child.preferred_size()
