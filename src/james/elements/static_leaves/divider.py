@@ -13,12 +13,11 @@
 # limitations under the License.
 
 
-from typing import Literal
-
 import pygame as pg
 
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
+from james.helpers.enums import Axis
 
 
 class Divider[K](Element[K]):
@@ -27,27 +26,42 @@ class Divider[K](Element[K]):
 
     def __init__(
             self, *,
-            flex: int = 1,
-            orientation: Literal["horiz", "vert"] = "horiz",
+            flex: float = 1.0,
+            orientation: Axis = Axis.HORIZONTAL,
             k_fg: K, thickness: int = 2,
             hover_tooltip: Element | None = None,
         ) -> None:
+        """Divider's `orientation` represents the axis along which it
+        divides content, not the axis along which its visual line travels."""
+
         super().__init__(flex=flex, hover_tooltip=hover_tooltip, interactive=True)
 
         self.orientation = orientation
         self.k_fg = k_fg
         self.thickness = thickness
 
+    def flex_for(self, axis: Axis) -> float:
+        if axis == self.orientation:
+            return 0
+        return self.flex
+
     def preferred_size(self) -> tuple[int, int]:
         """A divider is a visual decoration with no inherent width nor
         inherent height. Therefore, it's preferred size is 0 on the
         axis along which it is oriented, and its width along the other one."""
 
-        if self.orientation == "vert":
-            return (self.thickness, 0)
-        return (0, self.thickness)
+        if self.orientation == Axis.VERTICAL:
+            return (0, self.thickness)
+        return (self.thickness, 0)
 
     def layout(self, rect: pg.Rect) -> None:
+        if self.orientation == Axis.VERTICAL:
+            height = min(self.thickness, rect.height)
+            rect = pg.Rect(rect.x, rect.centery - height // 2, rect.width, height)
+        else:
+            width = min(self.thickness, rect.width)
+            rect = pg.Rect(rect.centerx - width // 2, rect.y, width, rect.height)
+
         self.assign_rect(rect)
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
@@ -60,6 +74,9 @@ class Divider[K](Element[K]):
             visible_rect: pg.Rect | None = None,
         ) -> None:
         if not self.visible:
+            return
+
+        if visible_rect and not visible_rect.colliderect(self.rect):
             return
 
         self.draw_primitive(surface, theme)

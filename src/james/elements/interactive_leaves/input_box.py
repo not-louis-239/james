@@ -43,6 +43,9 @@ class InputBox[K](Element[K]):
     CURSOR_FLASH_INTERVAL = 0.75
     CURSOR_VISUAL_W = 2
 
+    # Keep keyboard input directed here after the pointer leaves the box.
+    focusable = True
+
     def __init__(
             self, *, flex: float = 0, shrink: float = 0.0,
             font: pg.font.Font,
@@ -371,7 +374,7 @@ class InputBox[K](Element[K]):
     def clear_tooltip(self) -> None:
         self.set_tooltip(None)
 
-    def _on_mouse_down(self, event: pg.Event) -> None:
+    def _on_mouse_down(self, event: pg.Event) -> bool:
         """Call this when the mouse goes down. Expects `event.type == pg.MOUSEBUTTONDOWN`."""
 
         # See whether the event even hits `self` in the first place.
@@ -389,12 +392,13 @@ class InputBox[K](Element[K]):
             self.selection_anchor = self.cursor_pos
             self.mouse_selecting = True
             self.cursor_flash_time = 0
-            return
+            return True
 
         # If `self` was not hit, deactivate `self` and stop selecting.
         self.active = False
         self.mouse_selecting = False
         self.selection_anchor = None
+        return False
 
     def _on_mouse_up(self) -> None:
         """Call this when the mouse goes up."""
@@ -416,8 +420,7 @@ class InputBox[K](Element[K]):
             self.cursor_flash_time = 0
 
     def handle_event(self, event: pg.Event) -> bool:
-        """Handles user input (excluding mouse clicks)
-        and returns True if the event was consumed."""
+        """Handle input events and return whether this input box consumed them."""
 
         if not self.visible:
             return False
@@ -427,125 +430,128 @@ class InputBox[K](Element[K]):
             return True
 
         if event.type == pg.MOUSEBUTTONDOWN:
-            self._on_mouse_down(event=event)
+            return self._on_mouse_down(event=event)
+
+        if event.type == pg.MOUSEMOTION:
+            if not self.mouse_selecting:
+                return False
+            self.cursor_pos = self._get_cursor_pos_from_x(
+                self.global_to_local(event.pos)[0]
+            )
+            self.cursor_flash_time = 0
             return True
 
+        if event.type != pg.KEYDOWN or not self.active:
+            return False
+
         mods = pg.key.get_mods()
-        old_contents = self.text
 
-        # Handle KEYDOWN events
-        if event.type == pg.MOUSEMOTION and self.mouse_selecting:
-            self.cursor_pos = self._get_cursor_pos_from_x(event.pos[0])
-            self.cursor_flash_time = 0
+        # Select all
+        if (mods & _COMMAND_KEY) and event.key == pg.K_a:
+            self.select_all()
 
-        elif event.type == pg.KEYDOWN and self.active:
-            # Select all
-            if (mods & _COMMAND_KEY) and event.key == pg.K_a:
-                self.select_all()
+        # Copy text
+        elif (mods & _COMMAND_KEY) and event.key == pg.K_c:
+            self.copy_text()
 
-            # Copy text
-            elif (mods & _COMMAND_KEY) and event.key == pg.K_c:
-                self.copy_text()
+        # Cut text
+        elif (mods & _COMMAND_KEY) and event.key == pg.K_x:
+            self.cut_text()
 
-            # Cut text
-            elif (mods & _COMMAND_KEY) and event.key == pg.K_x:
-                self.cut_text()
+        # Paste text
+        elif (mods & _COMMAND_KEY) and event.key == pg.K_v:
+            self.paste_text()
 
-            # Paste text
-            elif (mods & _COMMAND_KEY) and event.key == pg.K_v:
-                self.paste_text()
+        # Redo - must come before undo
+        elif (
+            (mods & _COMMAND_KEY) and
+            (
+                (mods & pg.KMOD_SHIFT) and event.key == pg.K_z
+                or event.key == pg.K_y
+            )
+        ):
+            self.redo()
 
-            # Redo - must come before undo
-            elif (
-                (mods & _COMMAND_KEY) and
-                (
-                    (mods & pg.KMOD_SHIFT) and event.key == pg.K_z
-                    or event.key == pg.K_y
-                )
-            ):
-                self.redo()
+        # Undo
+        elif (mods & _COMMAND_KEY) and event.key == pg.K_z:
+            self.undo()
 
-            # Undo
-            elif (mods & _COMMAND_KEY) and event.key == pg.K_z:
-                self.undo()
+        # Delete
+        elif event.key == pg.K_BACKSPACE:
+            if not self.delete_selection() and self.cursor_pos > 0:
+                self._save_undo_state()
 
-            # Delete
-            elif event.key == pg.K_BACKSPACE:
-                if not self.delete_selection() and self.cursor_pos > 0:
-                    self._save_undo_state()
-
-                    if mods & _COMMAND_KEY:
-                        dest_pos = 0
-                    elif mods & pg.KMOD_ALT:
-                        dest_pos = self._previous_word_pos()
-                    else:
-                        dest_pos = self.cursor_pos - 1
-
-                    self.text = (
-                        self.text[:dest_pos]
-                        + self.text[self.cursor_pos:]
-                    )
-                    self.cursor_pos = dest_pos
-
-                self.cursor_flash_time = 0
-
-            # Forward delete
-            elif event.key == pg.K_DELETE:
-                if not self.delete_selection() and self.cursor_pos < len(self.text):
-                    if mods & pg.KMOD_ALT:
-                        dest_pos = self._next_word_pos()
-                    else:
-                        dest_pos = self.cursor_pos + 1
-
-                    self._save_undo_state()
-                    self.text = (
-                        self.text[:self.cursor_pos]
-                        + self.text[dest_pos:]
-                    )
-
-                self.cursor_flash_time = 0
-
-            # Move cursor left
-            elif event.key == pg.K_LEFT:
                 if mods & _COMMAND_KEY:
                     dest_pos = 0
                 elif mods & pg.KMOD_ALT:
                     dest_pos = self._previous_word_pos()
-                elif self.selection_anchor is not None and not (mods & pg.KMOD_SHIFT):
-                    dest_pos = min(self.cursor_pos, self.selection_anchor)
                 else:
                     dest_pos = self.cursor_pos - 1
 
-                self.move_cursor(
-                    dest_pos,
-                    selecting=bool(mods & pg.KMOD_SHIFT),
+                self.text = (
+                    self.text[:dest_pos]
+                    + self.text[self.cursor_pos:]
                 )
-                self.cursor_flash_time = 0
+                self.cursor_pos = dest_pos
 
-            # Move cursor right
-            elif event.key == pg.K_RIGHT:
-                if mods & _COMMAND_KEY:
-                    dest_pos = len(self.text)
-                elif mods & pg.KMOD_ALT:
+            self.cursor_flash_time = 0
+
+        # Forward delete
+        elif event.key == pg.K_DELETE:
+            if not self.delete_selection() and self.cursor_pos < len(self.text):
+                if mods & pg.KMOD_ALT:
                     dest_pos = self._next_word_pos()
-                elif self.selection_anchor is not None and not (mods & pg.KMOD_SHIFT):
-                    dest_pos = max(self.cursor_pos, self.selection_anchor)
                 else:
                     dest_pos = self.cursor_pos + 1
 
-                self.move_cursor(
-                    dest_pos,
-                    selecting=bool(mods & pg.KMOD_SHIFT),
+                self._save_undo_state()
+                self.text = (
+                    self.text[:self.cursor_pos]
+                    + self.text[dest_pos:]
                 )
-                self.cursor_flash_time = 0
 
-            # Add characters
-            elif event.key not in (pg.K_RETURN, pg.K_ESCAPE, pg.K_TAB) and (text := event.unicode):
-                # Append character
-                self.insert_text(text)
+            self.cursor_flash_time = 0
+
+        # Move cursor left
+        elif event.key == pg.K_LEFT:
+            if mods & _COMMAND_KEY:
+                dest_pos = 0
+            elif mods & pg.KMOD_ALT:
+                dest_pos = self._previous_word_pos()
+            elif self.selection_anchor is not None and not (mods & pg.KMOD_SHIFT):
+                dest_pos = min(self.cursor_pos, self.selection_anchor)
+            else:
+                dest_pos = self.cursor_pos - 1
+
+            self.move_cursor(
+                dest_pos,
+                selecting=bool(mods & pg.KMOD_SHIFT),
+            )
+            self.cursor_flash_time = 0
+
+        # Move cursor right
+        elif event.key == pg.K_RIGHT:
+            if mods & _COMMAND_KEY:
+                dest_pos = len(self.text)
+            elif mods & pg.KMOD_ALT:
+                dest_pos = self._next_word_pos()
+            elif self.selection_anchor is not None and not (mods & pg.KMOD_SHIFT):
+                dest_pos = max(self.cursor_pos, self.selection_anchor)
+            else:
+                dest_pos = self.cursor_pos + 1
+
+            self.move_cursor(
+                dest_pos,
+                selecting=bool(mods & pg.KMOD_SHIFT),
+            )
+            self.cursor_flash_time = 0
+
+        # Add characters
+        elif event.key not in (pg.K_RETURN, pg.K_ESCAPE, pg.K_TAB) and (text := event.unicode):
+            self.insert_text(text)
 
         self._ensure_cursor_visible()
-        return self.text != old_contents
+        return True
 
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         """Draw to a surface a basic solid background,

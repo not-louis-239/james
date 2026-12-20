@@ -13,23 +13,11 @@
 # limitations under the License.
 
 
-from enum import StrEnum
-
 import pygame as pg
 
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
-
-
-class HAlign(StrEnum):
-    LEFT = "left"
-    CENTRE = "centre"
-    RIGHT = "right"
-
-class VAlign(StrEnum):
-    TOP = "top"
-    CENTRE = "centre"
-    BOTTOM = "bottom"
+from james.helpers.enums import Axis, HAlign, VAlign
 
 
 class _Box[K](Element[K]):
@@ -99,7 +87,11 @@ class HBox[K](_Box[K]):
         }
 
         # Get children who can flex and shrink, and total gap width
-        flex_children = [c for c in self.children if c.flex > 0]
+        flex_weights = {
+            child: child.flex_for(Axis.HORIZONTAL)
+            for child in self.children
+        }
+        flex_children = [c for c in self.children if flex_weights[c] > 0]
         shrink_children = [c for c in self.children if c.shrink > 0]
 
         total_gaps = self.gap * max(0, len(self.children) - 1)
@@ -114,10 +106,10 @@ class HBox[K](_Box[K]):
 
         if remaining > 0:
             # Distribute excess space according to `flex`
-            total_flex = sum(c.flex for c in flex_children)
+            total_flex = sum(flex_weights[c] for c in flex_children)
 
             for c in flex_children:
-                flex_amount = remaining * (c.flex / total_flex)
+                flex_amount = remaining * (flex_weights[c] / total_flex)
                 widths[c] += flex_amount
 
         elif remaining < 0:
@@ -167,7 +159,11 @@ class VBox[K](_Box[K]):
         }
 
         # Get children who can flex and shrink, and total gap height
-        flex_children = [c for c in self.children if c.flex > 0]
+        flex_weights = {
+            child: child.flex_for(Axis.VERTICAL)
+            for child in self.children
+        }
+        flex_children = [c for c in self.children if flex_weights[c] > 0]
         shrink_children = [c for c in self.children if c.shrink > 0]
 
         total_gaps = self.gap * max(0, len(self.children) - 1)
@@ -182,10 +178,10 @@ class VBox[K](_Box[K]):
 
         if remaining > 0:
             # Distribute excess space according to `flex`
-            total_flex = sum(c.flex for c in flex_children)
+            total_flex = sum(flex_weights[c] for c in flex_children)
 
             for c in flex_children:
-                flex_amount = remaining * (c.flex / total_flex)
+                flex_amount = remaining * (flex_weights[c] / total_flex)
                 heights[c] += flex_amount
 
         elif remaining < 0:

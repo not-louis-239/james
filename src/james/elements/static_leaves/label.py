@@ -15,7 +15,6 @@
 
 from __future__ import annotations
 
-from enum import Enum, auto
 from math import ceil
 from typing import Final
 
@@ -23,14 +22,8 @@ import pygame as pg
 
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
+from james.helpers.enums import TextAlign
 from james.helpers.utils import crop_text_to_fit, get_text_surf
-
-
-class TextAlign(Enum):
-    LEFT = auto()
-    CENTRE = auto()
-    RIGHT = auto()
-    JUSTIFY = auto()
 
 
 class Label[K](Element[K]):

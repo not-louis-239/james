@@ -105,13 +105,23 @@ class ScrollableDisplay[K](Element[K]):
         if event.type != pg.MOUSEWHEEL:
             return False
 
+        pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
         root: Element = self
         while root.parent is not None:
             root = root.parent
 
-        hit = root.hit_test(pg.mouse.get_pos())
+        hit = root.hit_test(pos)
         if hit is None or (hit is not self and self not in hit.parents):
             return False
+
+        # Only the innermost scroll display under the pointer consumes the wheel.
+        current = hit
+        while current is not self:
+            if isinstance(current, ScrollableDisplay):
+                return False
+            if current.parent is None:
+                return False
+            current = current.parent
 
         self.physics.handle_scroll(event)
         return True

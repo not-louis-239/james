@@ -20,14 +20,14 @@ from james.elements.containers.scrollable_display import ScrollableDisplay
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 
-# TODO: add click, drag and fling functionality to the scrollbar
-# we can add a horizontal scrollbar when we need to.
 
 
 class Scrollbar[K](Element[K]):
+    """A vertical scrollbar."""
+
     def __init__(
             self, *, flex: float = 0, shrink: float = 0,
-            interactive: bool = False, hover_tooltip: Element | None = None,
+            interactive: bool = True, hover_tooltip: Element | None = None,
             tied_to: ScrollableDisplay,
             bar_thickness: int, groove_thickness: int,
             k_bar: K,
@@ -43,6 +43,65 @@ class Scrollbar[K](Element[K]):
         self.k_bar_hovered = k_bar_hovered if k_bar_hovered is not None else k_bar
         self.k_bar_pressed = k_bar_pressed if k_bar_pressed is not None else k_bar
         self.k_groove = k_groove
+        # Preserve the pointer's offset from the thumb top while dragging.
+        self._drag_offset_y: int | None = None
+
+    def handle_event(self, event: pg.Event) -> bool:
+        if not self.visible or self.disabled:
+            self._drag_offset_y = None
+            return False
+
+        if event.type == pg.MOUSEBUTTONDOWN and event.button == 1:
+            pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+            if self.parent is not None:
+                pos = self.parent.global_to_local(pos)
+
+            viewport_height = self.rect.height
+            bar_height = int(self._get_bar_height_ratio() * viewport_height)
+            scroll_range = self.tied_to.physics.disp_botright.y
+            if scroll_range <= 0 or bar_height >= viewport_height:
+                return False
+
+            frac = self.tied_to.physics.disp.y / scroll_range
+            bar_top = self.rect.y + (viewport_height - bar_height) * frac
+            thumb_rect = pg.Rect(
+                self.rect.x, bar_top, self.bar_thickness, bar_height
+            )
+            if thumb_rect.collidepoint(pos):
+                self._drag_offset_y = pos[1] - thumb_rect.y
+                self.tied_to.physics.vel.y = 0
+                return True
+
+        elif event.type == pg.MOUSEMOTION and self._drag_offset_y is not None:
+            pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+            if self.parent is not None:
+                pos = self.parent.global_to_local(pos)
+
+            viewport_height = self.rect.height
+            bar_height = int(self._get_bar_height_ratio() * viewport_height)
+            # The thumb's travel is shorter than the groove by its own height.
+            travel = viewport_height - bar_height
+            if travel <= 0:
+                self._drag_offset_y = None
+                return False
+
+            # Map the thumb position fraction onto the display's scroll range.
+            frac = min(
+                1.0,
+                max(0.0, (pos[1] - self.rect.y - self._drag_offset_y) / travel),
+            )
+            self.tied_to.physics.disp.y = (
+                self.tied_to.physics.disp_botright.y * frac
+            )
+            self.tied_to.physics.vel.y = 0
+            return True
+
+        elif event.type == pg.MOUSEBUTTONUP and event.button == 1:
+            if self._drag_offset_y is not None:
+                self._drag_offset_y = None
+                return True
+
+        return False
 
     def _get_bar_height_ratio(self) -> float:
         """Calculate and return the scrollbar thumb height as a

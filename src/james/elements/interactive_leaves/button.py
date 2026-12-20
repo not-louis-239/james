@@ -13,6 +13,7 @@
 # limitations under the License.
 
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pygame as pg
@@ -40,6 +41,7 @@ class _Button[K](Element[K]):
             k_border_pressed: K | None = None,
             border_w: int = 0,
             hover_tooltip: Element | None = None,
+            on_click: Callable[[], None] | None = None
         ) -> None:
         super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip, interactive=True)
 
@@ -63,6 +65,49 @@ class _Button[K](Element[K]):
         self.k_border_pressed = k_border_pressed if k_border_pressed is not None else k_border_colour
 
         self.border_w = border_w
+        self.on_click = on_click
+
+        # A click activates only after the primary button is pressed and released.
+        self._armed = False
+
+    def handle_event(self, event: pg.Event) -> bool:
+        if not self.visible or self.disabled:
+            self._armed = False
+            return False
+
+        if event.type == pg.MOUSEBUTTONDOWN:
+            if event.button != 1 or not self._event_hits_self(event):
+                return False
+            self._armed = True
+            return True
+
+        if event.type != pg.MOUSEBUTTONUP or event.button != 1:
+            return False
+
+        was_armed = self._armed
+        self._armed = False
+
+        if not was_armed:
+            return False
+
+        if self._event_hits_self(event) and self._should_activate():
+            if self.on_click is not None:
+                self.on_click()
+
+        return True
+
+    def _should_activate(self) -> bool:
+        """Base method for whether a button should activate.
+        Override this to make a Button only activate conditionally when clicked."""
+
+        return True
+
+    def _event_hits_self(self, event: pg.Event) -> bool:
+        pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+        if self.parent is not None:
+            # contains_point expects coordinates in the button parent's space.
+            pos = self.parent.global_to_local(pos)
+        return self.contains_point(pos)
 
     def _get_text_size_with_inset(self) -> tuple[int, int]:
         """Get text size, including inset."""
@@ -158,7 +203,8 @@ class CircleButton[K](_Button):
             k_border_hovered: K | None = None,
             k_border_pressed: K | None = None,
             border_w: int = 0,
-            hover_tooltip: Element | None = None
+            hover_tooltip: Element | None = None,
+            on_click: Callable[[], None] | None = None
         ) -> None:
         super().__init__(
             flex=flex, shrink=shrink, text=text, font=font, inset=inset,
@@ -166,7 +212,8 @@ class CircleButton[K](_Button):
             k_bg_colour=k_bg_colour, k_bg_hovered=k_bg_hovered, k_bg_pressed=k_bg_pressed,
             k_fg_colour=k_fg_colour, k_fg_hovered=k_fg_hovered, k_fg_pressed=k_fg_pressed,
             k_border_colour=k_border_colour, k_border_hovered=k_border_hovered,
-            k_border_pressed=k_border_pressed, border_w=border_w, hover_tooltip=hover_tooltip
+            k_border_pressed=k_border_pressed, border_w=border_w, hover_tooltip=hover_tooltip,
+            on_click=on_click,
         )
         self.r = r
 
