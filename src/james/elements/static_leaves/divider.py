@@ -31,6 +31,9 @@ class Divider[K](Element[K]):
             k_fg: K, thickness: int = 2,
             hover_tooltip: Element | None = None,
         ) -> None:
+        """Divider's `orientation` represents the axis along which it
+        divides content, not the axis along which its visual line travels."""
+
         super().__init__(flex=flex, hover_tooltip=hover_tooltip, interactive=True)
 
         self.orientation = orientation
@@ -38,9 +41,9 @@ class Divider[K](Element[K]):
         self.thickness = thickness
 
     def flex_for(self, axis: Axis) -> float:
-        if axis is self.orientation:
-            return self.flex
-        return 0
+        if axis == self.orientation:
+            return 0
+        return self.flex
 
     def preferred_size(self) -> tuple[int, int]:
         """A divider is a visual decoration with no inherent width nor
@@ -48,11 +51,11 @@ class Divider[K](Element[K]):
         axis along which it is oriented, and its width along the other one."""
 
         if self.orientation == Axis.VERTICAL:
-            return (self.thickness, 0)
-        return (0, self.thickness)
+            return (0, self.thickness)
+        return (self.thickness, 0)
 
     def layout(self, rect: pg.Rect) -> None:
-        if self.orientation == Axis.HORIZONTAL:
+        if self.orientation == Axis.VERTICAL:
             height = min(self.thickness, rect.height)
             rect = pg.Rect(rect.x, rect.centery - height // 2, rect.width, height)
         else:
@@ -71,6 +74,9 @@ class Divider[K](Element[K]):
             visible_rect: pg.Rect | None = None,
         ) -> None:
         if not self.visible:
+            return
+
+        if visible_rect and not visible_rect.colliderect(self.rect):
             return
 
         self.draw_primitive(surface, theme)
