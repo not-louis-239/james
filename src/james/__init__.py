@@ -12,65 +12,61 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
 """
 James - 'Just A Modular Element Structure'
 
 UI library for pygame, designed to be modular and easy to use, with NO RECTS in your constructors.
 """
 
-from james.elements.collapsibles import collapsible
-from james.elements.containers import (
-    alignment_boxes,
-    group,
-    panel,
-    scrollable_display,
-    table,
-)
-from james.elements.interactive_leaves import (
-    button,
-    input_box,
-    press_and_hold_button,
-    scrollbar,
-)
-from james.elements.static_leaves import divider, label, spacer
-from james.gui import gui_cls
-from james.helpers import base_elem, custom_types, enums, renderer, utils
+from james.elements.collapsibles.collapsible import Collapsible
+from james.elements.containers.alignment_boxes import HBox, SBox, VBox
+from james.elements.containers.group import Group
+from james.elements.containers.panel import Panel
+from james.elements.containers.scrollable_display import ScrollableDisplay
+from james.elements.containers.table import Table
+from james.elements.interactive_leaves.button import CircleButton, RectButton
+from james.elements.interactive_leaves.input_box import InputBox
+from james.elements.interactive_leaves.press_and_hold_button import PressAndHoldButton
+from james.elements.interactive_leaves.scrollbar import Scrollbar
+from james.elements.interactive_leaves.slider import Slider
+from james.elements.static_leaves.divider import Divider
+from james.elements.static_leaves.label import Label
+from james.elements.static_leaves.spacer import Spacer
+from james.gui.gui_cls import GUI, NO_TOOLTIP
+from james.helpers.base_elem import Element
+from james.helpers.custom_types import Colour, SupportsGetItemColour
+from james.helpers.enums import Axis, HAlign, TextAlign, VAlign
+from james.helpers.renderer import set_default_renderer
+from james.helpers.utils import AmbientMessage, get_text_surf
 
-# Renderer / GUI
-set_default_renderer = renderer.set_default_renderer
-GUI = gui_cls.GUI
-NO_TOOLTIP = gui_cls.NO_TOOLTIP
-
-# Utilities
-Element = base_elem.Element
-Colour = custom_types.Colour
-SupportsGetItemColour = custom_types.SupportsGetItemColour
-Axis = enums.Axis
-HAlign = enums.HAlign
-VAlign = enums.VAlign
-AmbientMessage = utils.AmbientMessage
-get_text_surf = utils.get_text_surf
-
-# Containers
-HBox = alignment_boxes.HBox
-VBox = alignment_boxes.VBox
-SBox = alignment_boxes.SBox
-Collapsible = collapsible.Collapsible
-Table = table.Table
-Panel = panel.Panel
-ScrollableDisplay = scrollable_display.ScrollableDisplay
-Group = group.Group
-
-# Interactive elements
-RectButton = button.RectButton
-CircleButton = button.CircleButton
-InputBox = input_box.InputBox
-Scrollbar = scrollbar.Scrollbar
-PressAndHoldButton = press_and_hold_button.PressAndHoldButton
-
-# Static elements
-Spacer = spacer.Spacer
-Label = label.Label
-TextAlign = enums.TextAlign
-Divider = divider.Divider
+__all__ = [
+    "AmbientMessage",
+    "Axis",
+    "CircleButton",
+    "Collapsible",
+    "Colour",
+    "Divider",
+    "Element",
+    "GUI",
+    "Group",
+    "HBox",
+    "HAlign",
+    "InputBox",
+    "Label",
+    "NO_TOOLTIP",
+    "Panel",
+    "PressAndHoldButton",
+    "RectButton",
+    "SBox",
+    "ScrollableDisplay",
+    "Scrollbar",
+    "Slider",
+    "Spacer",
+    "SupportsGetItemColour",
+    "Table",
+    "TextAlign",
+    "VBox",
+    "VAlign",
+    "get_text_surf",
+    "set_default_renderer",
+]

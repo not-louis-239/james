@@ -13,19 +13,19 @@
 # limitations under the License.
 
 
-from enum import Enum, StrEnum, auto
+from enum import StrEnum, auto
+
+
+class TextAlign(StrEnum):
+    LEFT = auto()
+    CENTRE = auto()
+    RIGHT = auto()
+    JUSTIFY = auto()
 
 
 class Axis(StrEnum):
     HORIZONTAL = "horizontal"
     VERTICAL = "vertical"
-
-
-class TextAlign(Enum):
-    LEFT = auto()
-    CENTRE = auto()
-    RIGHT = auto()
-    JUSTIFY = auto()
 
 
 class HAlign(StrEnum):
@@ -38,3 +38,8 @@ class VAlign(StrEnum):
     TOP = "top"
     CENTRE = "centre"
     BOTTOM = "bottom"
+
+
+class SliderStyle(StrEnum):
+    SQUARE = "square"
+    CIRCLE = "circle"

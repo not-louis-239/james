@@ -13,6 +13,7 @@
 # limitations under the License.
 
 
-from james.gui import gui_cls
+from james.gui.gui_cls import GUI
 
-GUI = gui_cls.GUI
+
+__all__ = ["GUI"]

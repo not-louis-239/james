@@ -103,6 +103,9 @@ class _Button[K](Element[K]):
         return True
 
     def _event_hits_self(self, event: pg.Event) -> bool:
+        # XXX: This may need further testing as it doesn't look like it checks
+        # for whether the click may be not overlapping with its parent.
+
         pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
         if self.parent is not None:
             # contains_point expects coordinates in the button parent's space.

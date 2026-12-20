@@ -210,3 +210,8 @@ def contains_element(container: Element, target: Element) -> bool:
             return True
 
     return False
+
+
+def lerp(a: float, b: float, t: float) -> float:
+    """Linearly interpolate between two values."""
+    return a + (b - a) * t
