@@ -87,7 +87,8 @@ class GUI:
         consumed = False
         current: Element | None = target
         while current is not None:
-            consumed |= current.handle_event(event)
+            if current.handle_event(event):
+                return True
             current = current.parent
         return consumed
 

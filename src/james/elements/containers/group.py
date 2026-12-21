@@ -22,12 +22,14 @@ from james.helpers.custom_types import SupportsGetItemColour
 
 
 class Group[K](Element[K]):
+    """A group of elements that aren't necessarily connected.
+    When laid out, no children will be arranged."""
+
     def __init__(
             self, *children: Element,
             flex: float = 1.0,
             hover_tooltip: Element | None = None,
         ) -> None:
-        """Create a group of elements that aren't necessarily connected."""
         super().__init__(flex=flex, hover_tooltip=hover_tooltip)
         self.children = list(children)  # type: ignore
 
