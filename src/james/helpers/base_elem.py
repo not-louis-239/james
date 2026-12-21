@@ -27,6 +27,8 @@ from james.helpers.enums import Axis
 
 class Element[K](ABC):
     # GUI dispatch sends keyboard input only to elements that opt in.
+    # `focusable` represents whether the element can continue to accept
+    # keyboard events even after it's already been clicked.
     focusable: bool = False
 
     def __init__(
