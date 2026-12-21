@@ -17,7 +17,6 @@
 import pygame as pg
 
 from james.ctx import RenderContext
-from james.ctx.render import DrawFunc
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 
@@ -31,7 +30,6 @@ class Panel[K](Element[K]):
             k_bg: K | None = None,
             k_border: K | None = None,
             border_w: int = 0,
-            renderer: DrawFunc | None = None,
             interactive: bool = True,
             hover_tooltip: Element | None = None,
         ) -> None:
@@ -46,7 +44,6 @@ class Panel[K](Element[K]):
             child.parent = self
 
         self.children = [child] if child is not None else []
-        self._set_renderer(renderer)
 
         self.k_bg = k_bg
         self.k_border = k_border
@@ -65,7 +62,7 @@ class Panel[K](Element[K]):
             pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_bg], self.rect)
 
         if self.child:
-            self.renderer(self.child, render_ctx)
+            self.child.draw(render_ctx)
 
     def draw_default_border(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         if self.border_w and self.k_border is not None:

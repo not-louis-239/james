@@ -13,9 +13,7 @@
 # limitations under the License.
 
 
-# Let's make a full title screen using Pygame, James elements
-# and a custom renderer.
-
+# Let's make a full title screen using just Pygame and James elements.
 
 from enum import Enum, auto
 

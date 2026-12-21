@@ -1,5 +1,3 @@
-import unittest
-
 import pygame as pg
 
 from james.elements.containers.scrollable_display import ScrollableDisplay
@@ -31,42 +29,37 @@ class Probe(Element):
         )
 
 
-class GUIFocusTests(unittest.TestCase):
-    def test_scrolling_does_not_clear_focus(self) -> None:
-        focused = Probe((0, 0, 20, 20), focusable=True)
-        content = Probe((0, 0, 20, 100))
-        scrollable = ScrollableDisplay(content)
-        scrollable.layout(pg.Rect(30, 0, 20, 20))
-        gui = GUI(focused, scrollable)
+def test_scrolling_does_not_clear_focus() -> None:
+    focused = Probe((0, 0, 20, 20), focusable=True)
+    content = Probe((0, 0, 20, 100))
+    scrollable = ScrollableDisplay(content)
+    scrollable.layout(pg.Rect(30, 0, 20, 20))
+    gui = GUI(focused, scrollable)
 
-        gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
-        consumed = gui.handle_event(
-            pg.event.Event(pg.MOUSEWHEEL, x=0, y=-1, pos=(35, 5))
-        )
+    gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
+    consumed = gui.handle_event(
+        pg.event.Event(pg.MOUSEWHEEL, x=0, y=-1, pos=(35, 5))
+    )
 
-        self.assertTrue(consumed)
-        self.assertIs(gui.focused, focused)
+    assert consumed
+    assert gui.focused is focused
 
-    def test_consumed_click_on_nonfocusable_element_keeps_focus(self) -> None:
-        focused = Probe((0, 0, 20, 20), focusable=True)
-        clickable = Probe((30, 0, 20, 20))
-        gui = GUI(focused, clickable)
-        gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
+def test_consumed_click_on_nonfocusable_element_keeps_focus() -> None:
+    focused = Probe((0, 0, 20, 20), focusable=True)
+    clickable = Probe((30, 0, 20, 20))
+    gui = GUI(focused, clickable)
+    gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
 
-        gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(35, 5), button=1))
+    gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(35, 5), button=1))
 
-        self.assertIs(gui.focused, focused)
+    assert gui.focused is focused
 
-    def test_consumed_click_on_focusable_element_transfers_focus(self) -> None:
-        first = Probe((0, 0, 20, 20), focusable=True)
-        second = Probe((30, 0, 20, 20), focusable=True)
-        gui = GUI(first, second)
-        gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
+def test_consumed_click_on_focusable_element_transfers_focus() -> None:
+    first = Probe((0, 0, 20, 20), focusable=True)
+    second = Probe((30, 0, 20, 20), focusable=True)
+    gui = GUI(first, second)
+    gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
 
-        gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(35, 5), button=1))
+    gui.handle_event(pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(35, 5), button=1))
 
-        self.assertIs(gui.focused, second)
-
-
-if __name__ == "__main__":
-    unittest.main()
+    assert gui.focused is second

@@ -1,0 +1,28 @@
+#!/bin/sh
+
+set -eu
+
+if ! command -v ruff >/dev/null 2>&1; then
+    printf '%s\n' 'warning: ruff is not installed; skipping pre-commit lint.' >&2
+    exit 0
+fi
+
+# Keep the original index intact while Ruff edits the working tree. Afterwards,
+# copy only changes to paths that were already staged back into the index.
+index_file=$(git rev-parse --git-path index)
+index_backup=$(mktemp "${TMPDIR:-/tmp}/james-pre-commit-index.XXXXXX")
+trap 'cp "$index_backup" "$index_file"; rm -f "$index_backup"' EXIT HUP INT TERM
+cp "$index_file" "$index_backup"
+
+if ! ruff check . --fix --extend-select I; then
+    exit 1
+fi
+
+# Capture original staged paths from the saved index, including unusual names.
+staged_tree=$(GIT_INDEX_FILE="$index_backup" git write-tree)
+git diff-tree --no-commit-id --name-only -r -z "$staged_tree" |
+while IFS= read -r -d '' path; do
+    if ! git diff --quiet -- "$path"; then
+        git add -- "$path"
+    fi
+done

@@ -20,8 +20,7 @@ from abc import ABC, abstractmethod
 import pygame as pg
 
 from james._internals.constants import HITBOX_COLOUR_0, HITBOX_W
-from james.ctx.render import DrawFunc, RenderContext
-from james.helpers import renderer as _renderer
+from james.ctx import RenderContext
 from james.helpers.enums import Axis
 
 
@@ -75,9 +74,6 @@ class Element[K](ABC):
     def draw_hitbox(self, surface: pg.Surface) -> None:
         """Draw the hitbox of the UI element."""
         pg.draw.rect(surface, HITBOX_COLOUR_0, self.rect, HITBOX_W)
-
-    def _set_renderer(self, renderer: DrawFunc | None) -> None:
-        self.renderer = renderer or _renderer.DEFAULT_RENDERER
 
     def _set_visibility(self, val: bool) -> None:
         """Set the visibility of the UI element and all of its children, if any."""

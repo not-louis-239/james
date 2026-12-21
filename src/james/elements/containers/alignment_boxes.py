@@ -16,7 +16,6 @@
 import pygame as pg
 
 from james.ctx import RenderContext
-from james.ctx.render import DrawFunc
 from james.helpers.base_elem import Element
 from james.helpers.enums import Axis, HAlign, VAlign
 
@@ -26,8 +25,7 @@ class _Box[K](Element[K]):
 
     def __init__(
             self, *children: Element, flex: float = 0, shrink: float | None = None,
-            gap: int = 0, renderer: DrawFunc | None = None,
-            hover_tooltip: Element | None = None,
+            gap: int = 0, hover_tooltip: Element | None = None,
         ) -> None:
         """Initialises a new box, with an optional `gap` between its children.
         Flex must be provided explicitly for a box to propagate extra space downwards.
@@ -41,8 +39,6 @@ class _Box[K](Element[K]):
 
         self.gap = gap
 
-        self._set_renderer(renderer)
-
         if children is not None:
             for child in children:
                 self.add_child(child)
@@ -53,7 +49,8 @@ class _Box[K](Element[K]):
 
         for child in self.children:
             if render_ctx.clip_rect.colliderect(child.rect):
-                self.renderer(child, render_ctx)
+                child.draw(render_ctx)
+
 
 class HBox[K](_Box[K]):
     """Horizontal box"""
@@ -208,13 +205,12 @@ class SBox[K](_Box[K]):
             self, child: Element, *,
             forced_width: int | None = None,
             forced_height: int | None = None,
-            renderer: DrawFunc | None = None,
             h_align: HAlign = HAlign.CENTRE,
             v_align: VAlign = VAlign.CENTRE,
             strict: bool = False,
             hover_tooltip: Element | None = None
         ) -> None:
-        super().__init__(child, renderer=renderer, hover_tooltip=hover_tooltip)
+        super().__init__(child, hover_tooltip=hover_tooltip)
         self.child = child
 
         self.forced_width = forced_width
@@ -222,7 +218,6 @@ class SBox[K](_Box[K]):
         self.h_align = h_align
         self.v_align = v_align
         self.strict = strict
-        self._set_renderer(renderer)
 
     def preferred_size(self) -> tuple[int, int]:
         # Ask the child what it wants, but override it if we have a forced constraint

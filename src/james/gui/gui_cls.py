@@ -21,8 +21,6 @@ from james._internals.constants import (
     MAX_UPDATES_PER_FRAME,
 )
 from james.ctx import RenderContext
-from james.ctx.render import DrawFunc
-from james.helpers import renderer as _renderer
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 
@@ -64,7 +62,8 @@ def _get_tooltip(hovered_elem: Element) -> Element | None:
 
 class GUI:
     def __init__(
-            self, *layers: Element, renderer: DrawFunc | None = None,
+            self,
+            *layers: Element,
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
         ):
@@ -92,17 +91,11 @@ class GUI:
 
         self.tooltip_margin = hover_tooltip_margin
         self.work_surface: pg.Surface = DUMMY_SURFACE
-        self._set_renderer(renderer)
 
     @property
     def tick_duration(self) -> float:
        """The duration of a single tick in seconds."""
        return 1 / self.tps
-
-    def _set_renderer(self, renderer: DrawFunc | None) -> None:
-        """Set the GUI's native renderer for drawing its elements."""
-
-        self.renderer = renderer or _renderer.DEFAULT_RENDERER
 
     def _prepare_work_surface(self, dims: tuple[int, int]) -> None:
         """Prepare a work surface of the correct size for drawing
@@ -312,7 +305,7 @@ class GUI:
         # Draw each root to the surface.
         for root in self.layers:
             self._prepare_work_surface(surface.size)
-            self.renderer(root, ctx)
+            root.draw(ctx)
             surface.blit(self.work_surface, (0, 0))
 
         # Draw the hover tooltip.
@@ -342,5 +335,5 @@ class GUI:
             # Draw label
             tooltip.layout(tooltip_rect)
             self._prepare_work_surface(surface.size)
-            self.renderer(tooltip, ctx)
+            tooltip.draw(ctx)
             surface.blit(self.work_surface, (0, 0))

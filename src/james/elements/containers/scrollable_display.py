@@ -17,7 +17,6 @@ import pygame as pg
 
 from james._internals.constants import DUMMY_SURFACE
 from james.ctx import RenderContext
-from james.ctx.render import DrawFunc
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.enums import HAlign, VAlign
@@ -32,7 +31,6 @@ class ScrollableDisplay[K](Element[K]):
             self, child: Element, *,
             flex: float = 0.0,
             shrink: float = 1.0,
-            renderer: DrawFunc | None = None,
             k_bg: K | None = None,
             k_border: K | None = None,
             border_w: int = 0,
@@ -59,7 +57,6 @@ class ScrollableDisplay[K](Element[K]):
         self.internal_surface = DUMMY_SURFACE
         self.physics = ScrollPhysics(disp_topleft=(0, 0), disp_botright=(0, 0))
 
-        self._set_renderer(renderer)
         self.k_bg = k_bg
         self.k_border = k_border
         self.border_w = border_w
@@ -136,7 +133,7 @@ class ScrollableDisplay[K](Element[K]):
 
         return (content_w, content_h)
 
-    def _refresh_internal_surface(self, theme: SupportsGetItemColour) -> None:
+    def _refresh_internal_surface(self, render_ctx: RenderContext) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending
         on what is inside `self`. """
 
@@ -150,11 +147,11 @@ class ScrollableDisplay[K](Element[K]):
 
         redraw_ctx = RenderContext(
             out_surface=self.internal_surface,
-            theme=theme,
+            theme=render_ctx.theme,
             clip_rect=clip_rect
         )
 
-        self.renderer(self.child, redraw_ctx)
+        self.child.draw(redraw_ctx)
 
     def to_local(self, pos: tuple[int, int]) -> tuple[int, int]:
         dx, dy = pos[0] - self.rect.x, pos[1] - self.rect.y
@@ -208,18 +205,18 @@ class ScrollableDisplay[K](Element[K]):
         self.physics.handle_scroll(event)
         return True
 
-    def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+    def draw_primitive(self, render_ctx: RenderContext) -> None:
         """Draw the content of `self` to the given surface (borderless)."""
 
-        self._refresh_internal_surface(theme)
+        self._refresh_internal_surface(render_ctx)
 
         # Background
         if self.k_bg is not None:
-            pg.draw.rect(surface, theme[self.k_bg], self.rect)
+            pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_bg], self.rect)
 
         # Get the relevant part of `self`'s internal surface
         # and draw it on the given surface.
-        self.blit_relevant_surf(surface)
+        self.blit_relevant_surf(render_ctx.out_surface)
 
     def draw_default_border(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         # Draw border
@@ -259,5 +256,5 @@ class ScrollableDisplay[K](Element[K]):
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_primitive(render_ctx)
         self.draw_default_border(render_ctx.out_surface, render_ctx.theme)

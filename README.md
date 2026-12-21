@@ -61,10 +61,10 @@ No ugly `pygame.Rect`s in the constructors.
 Then simply do:
 
 ```py
-gui.layout([pg.Rect(0, 0, window_width, window_height)])
+gui.layout(pg.Rect(0, 0, window_width, window_height))
 ```
 
-...when you want to resize stuff. No calculating finicky arithmetic when a user wants to make their window bigger.
+...when you want to resize your stuff. No calculating finicky arithmetic when a user wants to make their window bigger.
 
 ## Why James?
 
@@ -116,7 +116,7 @@ James separates "what is this element?" from "where does it go?". You can constr
     )
 ```
 
-The application only needs to supply one `pygame.Rect` for each layer of a GUI via `gui.layout(rects)`, where `rects` is an array of `pygame.Rect` objects: one for each layer of the GUI.
+The application can supply a single `pygame.Rect` to lay out every GUI layer, or a list with one rectangle (or `None`) per layer. `None` leaves that layer's current layout unchanged.
 
 ```py
     gui = GUI(panel)
@@ -139,7 +139,7 @@ class HealthBar[K](james.Element[K]):
 ```
 
 This allows for easy customisation and control over adding new elements.
-A custom element only needs to define:
+To create a custom element, define the following:
 
 ```py
     def preferred_size(self) -> tuple[int, int]:
@@ -155,17 +155,28 @@ A custom element only needs to define:
 
         # Then your custom layout code for any children goes here.
 
-# TODO: Rewrite this section to match the new `draw_default` API.
+    def draw(self, render_ctx: james.RenderContext) -> None:
+        """Draw using the supplied output surface and theme.
+        `self.k_*` attributes retrieve colours from the theme."""
+        pygame.draw.rect(
+            render_ctx.out_surface,
+            render_ctx.theme[self.k_bg],
+            self.rect,
+        )
+```
 
-    def draw(
-        self,
-        surface: pygame.Surface,
-        theme: james.SupportsGetItemColour,
-        visible_rect: pygame.Rect | None = None,
-    ) -> None:
-        """Add your custom drawing code for your custom element here.
-        Use `self.k_*` attributes to retrieve colours from the `theme`.
-        such as `theme[self.k_bg]`, so you can use them in your drawing code."""
+`RenderContext` supplies `out_surface`, `theme`, and `clip_rect`; custom drawing methods receive this context. 
+
+`GUI.handle_event(event)` returns `True` if an element consumed the event, otherwise, it returns `False`. 
+
+Keyboard events go to the most recently clicked focusable element; consumed pointer events on nonfocusable elements leave that focus unchanged.
+
+## Tests
+
+Install pytest in the development environment, then run all test scripts named `test_*.py` with:
+
+```sh
+python3 tests/run_all_tests.py
 ```
 
 ### Rectless Construction

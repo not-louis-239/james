@@ -23,7 +23,6 @@ from james._internals.constants import (
     HITBOX_W,
 )
 from james.ctx import RenderContext
-from james.ctx.render import DrawFunc
 from james.elements.containers.alignment_boxes import HBox
 from james.helpers.base_elem import Element
 
@@ -34,13 +33,11 @@ class Table[K](Element[K]):
             cell_inset: int = 0,
             row_flexes: list[float] | None = None,
             column_flexes: list[float] | None = None,
-            cell_renderer: DrawFunc | None = None,
             hover_tooltip: Element | None = None
         ) -> None:
         super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip)
 
         self.cell_inset = cell_inset
-        self._set_renderer(cell_renderer)
 
         self.row_flexes = row_flexes or []
         self.column_flexes = column_flexes or []
@@ -160,4 +157,4 @@ class Table[K](Element[K]):
         for row in self.children:
             for elem in row.children:
                 if elem.visible and render_ctx.clip_rect.colliderect(elem.rect):
-                    self.renderer(elem, render_ctx)
+                    elem.draw(render_ctx)

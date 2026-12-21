@@ -40,7 +40,6 @@ from james.gui.gui_cls import GUI, NO_TOOLTIP
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import Colour, SupportsGetItemColour
 from james.helpers.enums import Axis, HAlign, TextAlign, VAlign
-from james.helpers.renderer import set_default_renderer
 from james.helpers.utils import AmbientMessage, get_text_surf
 
 __all__ = [
@@ -74,5 +73,4 @@ __all__ = [
     "VBox",
     "get_text_surf",
     "set_cursor_flash_interval",
-    "set_default_renderer"
 ]
