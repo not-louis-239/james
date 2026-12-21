@@ -18,6 +18,7 @@ James - 'Just A Modular Element Structure'
 UI library for pygame, designed to be modular and easy to use, with NO RECTS in your constructors.
 """
 
+from james.ctx import RenderContext
 from james.elements.collapsibles.collapsible import Collapsible
 from james.elements.containers.alignment_boxes import HBox, SBox, VBox
 from james.elements.containers.group import Group
@@ -60,6 +61,7 @@ __all__ = [
     "Panel",
     "PressAndHoldButton",
     "RectButton",
+    "RenderContext",
     "SBox",
     "ScrollableDisplay",
     "Scrollbar",
