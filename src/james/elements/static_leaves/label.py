@@ -20,6 +20,7 @@ from typing import Final
 
 import pygame as pg
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.enums import TextAlign
@@ -137,17 +138,9 @@ class Label[K](Element[K]):
     def layout(self, rect: pg.Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        if visible_rect and not self.rect.colliderect(visible_rect):
-            return
-
-        self.draw_primitive(surface, theme)
-        self.draw_default_border(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_border(render_ctx.out_surface, render_ctx.theme)

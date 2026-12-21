@@ -18,9 +18,10 @@ from dataclasses import dataclass
 
 import pygame as pg
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
-from james.helpers.utils import clamp, get_text_surf, wrap_text, draw_translucent_rect
+from james.helpers.utils import clamp, draw_translucent_rect, get_text_surf, wrap_text
 
 _COMMAND_KEY = pg.KMOD_CTRL if sys.platform == "win32" else pg.KMOD_META
 
@@ -40,7 +41,7 @@ class InputBox[K](Element[K]):
     To wire this up to your event system, use the `handle_event` method
     for processing incoming events."""
 
-    CURSOR_FLASH_INTERVAL = 0.75
+    cursor_flash_interval = 0.75
     CURSOR_VISUAL_W = 2
 
     # Keep keyboard input directed here after the pointer leaves the box.
@@ -415,7 +416,7 @@ class InputBox[K](Element[K]):
 
     def update(self, dt_s: float) -> None:
         if self.active:
-            self.cursor_flash_time = (self.cursor_flash_time + dt_s) % self.CURSOR_FLASH_INTERVAL
+            self.cursor_flash_time = (self.cursor_flash_time + dt_s) % self.cursor_flash_interval
         else:
             self.cursor_flash_time = 0
 
@@ -599,7 +600,7 @@ class InputBox[K](Element[K]):
 
     def draw_cursor(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         # Draw the cursor
-        if self.active and self.cursor_flash_time < self.CURSOR_FLASH_INTERVAL * 0.5:
+        if self.active and self.cursor_flash_time < self.cursor_flash_interval * 0.5:
             cursor_x = self.rect.x + self.inset + (
                 0 if not self.text else clamp(
                     self.font.size(self.text[:self.cursor_pos])[0] - self.scroll_offset,
@@ -668,25 +669,20 @@ class InputBox[K](Element[K]):
     def layout(self, rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
-            return
-
-        if visible_rect and not visible_rect.colliderect(self.rect):
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         # Primitive
-        self.draw_primitive(surface, theme)
-        self.draw_cursor(surface, theme)
-        self.draw_default_border(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_cursor(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_border(render_ctx.out_surface, render_ctx.theme)
 
         # Tooltip
-        self.draw_tooltip_background(surface, theme)
-        self.draw_tooltip(surface, theme)
-        self.draw_default_tooltip_border(surface, theme)
+        self.draw_tooltip_background(render_ctx.out_surface, render_ctx.theme)
+        self.draw_tooltip(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_tooltip_border(render_ctx.out_surface, render_ctx.theme)
 
+
+def set_cursor_flash_interval(interval: float) -> None:
+    InputBox.cursor_flash_interval = interval

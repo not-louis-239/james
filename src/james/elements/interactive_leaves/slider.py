@@ -1,11 +1,10 @@
-from typing import Callable
+from collections.abc import Callable
 
 import pygame as pg
-from pygame import Rect, Surface
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
-from james.helpers.enums import SliderStyle, Axis
+from james.helpers.enums import Axis, SliderStyle
 from james.helpers.utils import lerp
 
 
@@ -167,11 +166,8 @@ class Slider[K, T_vg](Element[K]):
 
         return preferred_height, preferred_width
 
-    def draw_default(self, surface: Surface, theme: SupportsGetItemColour, visible_rect: Rect | None = None) -> None:
-        if not self.visible:
-            return
-
-        if visible_rect and not visible_rect.colliderect(self.rect):
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         centre = self.rect.center
@@ -196,19 +192,19 @@ class Slider[K, T_vg](Element[K]):
 
         if self.style == SliderStyle.CIRCLE:
             # Draw groove
-            pg.draw.rect(surface, theme[self.k_groove], groove_rect, border_radius=min(groove_w, groove_h) // 2)
+            pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], groove_rect, border_radius=min(groove_w, groove_h) // 2)
 
             # Draw knob
-            pg.draw.circle(surface, theme[self.k_knob], knob_centre, self.knob_size / 2)
+            pg.draw.circle(render_ctx.out_surface, render_ctx.theme[self.k_knob], knob_centre, self.knob_size / 2)
 
         else:
             # Draw groove
-            pg.draw.rect(surface, theme[self.k_groove], groove_rect)
+            pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], groove_rect)
 
             # Draw knob
             pg.draw.rect(
-                surface,
-                theme[self.k_knob],
+                render_ctx.out_surface,
+                render_ctx.theme[self.k_knob],
                 (
                     knob_centre[0] - self.knob_size / 2,
                     knob_centre[1] - self.knob_size / 2,

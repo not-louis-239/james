@@ -13,10 +13,10 @@
 # limitations under the License.
 
 
-from pygame import Rect, Surface
+from pygame import Rect
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
 
 
 class Spacer[K](Element[K]):
@@ -34,10 +34,5 @@ class Spacer[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(
-            self,
-            surface: Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: Rect | None = None,
-        ) -> None:
+    def draw_default(self, render_ctx: RenderContext) -> None:
         """Draws nothing, as a Spacer is invisible."""

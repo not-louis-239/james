@@ -15,11 +15,16 @@
 
 import pygame as pg
 
-from james._internals.constants import DUMMY_SURFACE, HOVER_TOOLTIP_MARGIN
+from james._internals.constants import (
+    DUMMY_SURFACE,
+    HOVER_TOOLTIP_MARGIN,
+    MAX_UPDATES_PER_FRAME,
+)
+from james.ctx import RenderContext
+from james.ctx.render import DrawFunc
 from james.helpers import renderer as _renderer
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
-
+from james.helpers.custom_types import SupportsGetItemColour
 
 # This is an alias for clarity.
 # By default, an element's tooltip is `None`, which shows no tooltip,
@@ -30,12 +35,19 @@ NO_TOOLTIP = False
 
 
 def _propagate_update(elem: Element, dt_s: float) -> None:
+    """Call `elem.update(dt_s) and spread the update call recursively
+    to all of `elem`'s descendants."""
+
     elem.update(dt_s)
     for c in elem.children:
         _propagate_update(c, dt_s)
 
 
 def _get_tooltip(hovered_elem: Element) -> Element | None:
+    """Get the tooltip that should be shown, given the user
+    is currently hovered over `hovered_elem`.
+    If no tooltip should be shown, return `None`."""
+
     current = hovered_elem
 
     while current is not None:
@@ -53,9 +65,17 @@ def _get_tooltip(hovered_elem: Element) -> Element | None:
 class GUI:
     def __init__(
             self, *layers: Element, renderer: DrawFunc | None = None,
-            hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN
+            hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
+            tps: float = 60.0,
         ):
-        """Each layer in `layers` is treated as its own separate root element."""
+        """Create a graphical user interface for managing updates, drawing and input.
+        Each layer in `layers` is treated as its own separate root element.
+        `tps` (ticks per second) controls how many updates to perform per second."""
+
+        if tps <= 0:
+            raise ValueError("tps must be greater than 0")
+
+        self.tps = tps
         self.layers = list(layers)
 
         self.hovered: Element | None = None
@@ -67,9 +87,20 @@ class GUI:
         # Keep motion and release events on the element that received the press.
         self._pointer_capture: Element | None = None
 
+        # Use a time accumulator for fixed timestep behaviour
+        self._time_accum = 0.0
+
         self.tooltip_margin = hover_tooltip_margin
         self.work_surface: pg.Surface = DUMMY_SURFACE
         self._set_renderer(renderer)
+
+    @property
+    def tick_duration(self) -> float:
+       """The duration of a single tick in seconds."""
+       return 1 / self.tps
+
+    def _set_renderer(self, renderer: DrawFunc | None) -> None:
+        self.renderer = renderer or _renderer.DEFAULT_RENDERER
 
     def _prepare_work_surface(self, dims: tuple[int, int]) -> None:
         """Prepare a work surface of the correct size for drawing
@@ -79,15 +110,13 @@ class GUI:
             self.work_surface = pg.Surface(dims, pg.SRCALPHA)
         self.work_surface.fill((0, 0, 0, 0))
 
-    def _set_renderer(self, renderer: DrawFunc | None) -> None:
-        self.renderer = renderer or _renderer.DEFAULT_RENDERER
-
     def _dispatch_to_target(self, target: Element, event: pg.Event) -> bool:
         # Walk the hit element's ancestors so containers can handle bubbled events.
         consumed = False
         current: Element | None = target
         while current is not None:
-            consumed |= current.handle_event(event)
+            if current.handle_event(event):
+                return True
             current = current.parent
         return consumed
 
@@ -104,6 +133,10 @@ class GUI:
 
     @staticmethod
     def _get_focusable(target: Element | None) -> Element | None:
+        """Walk up the `target` `Element`'s parent hierarchy and
+        return the first element that is focusable.
+        If no such element can be found, return `None`."""
+
         current = target
         while current is not None:
             if current.focusable:
@@ -113,7 +146,7 @@ class GUI:
 
     def handle_event(self, event: pg.Event) -> bool:
         """
-        Handle an event and return `True` if the event was
+        Handle a `pygame` event and return `True` if the event was
         consumed, otherwise return `False`.
           - Redirects pointer events to the topmost element that
             was hit, or lets the event fall through if no element
@@ -164,9 +197,8 @@ class GUI:
             consumed, _ = self._dispatch_pointer_event(event, pos)
             return consumed
 
-        if event.type in (pg.KEYDOWN, pg.KEYUP, pg.TEXTINPUT, pg.TEXTEDITING):
-            if self.focused is not None:
-                return self._dispatch_to_target(self.focused, event)
+        if event.type in (pg.KEYDOWN, pg.KEYUP, pg.TEXTINPUT, pg.TEXTEDITING) and self.focused is not None:
+            return self._dispatch_to_target(self.focused, event)
 
         return False
 
@@ -181,7 +213,9 @@ class GUI:
 
         return None
 
-    def update(self, dt_s: float) -> None:
+    def _run_tick(self, dt_s: float) -> None:
+        """Run a single fixed-timestep tick on the GUI."""
+
         new_hovered = self.hit_test(pg.mouse.get_pos())
 
         for layer in self.layers:
@@ -210,6 +244,16 @@ class GUI:
 
             self.pressed = new_pressed
 
+    def update(self, dt_s: float) -> None:
+        self._time_accum += dt_s
+        tick_duration = self.tick_duration
+        ticks: int = 0
+
+        while self._time_accum >= tick_duration and ticks < MAX_UPDATES_PER_FRAME:
+            self._time_accum -= tick_duration
+            self._run_tick(dt_s=tick_duration)
+            ticks += 1
+
     def layout(self, rects: list[pg.Rect | None] | pg.Rect) -> None:
         """Lay out layers according to `rects`.
         The number of rects must be equal to the number of layers.
@@ -231,12 +275,19 @@ class GUI:
                 root.layout(rect)
 
     def draw(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+        ctx = RenderContext(
+            out_surface=self.work_surface,
+            theme=theme,
+            clip_rect=self.work_surface.get_rect()
+        )
+
+        # Draw each root to the surface.
         for root in self.layers:
             self._prepare_work_surface(surface.size)
-            self.renderer(self.work_surface, root, theme)
+            self.renderer(root, ctx)
             surface.blit(self.work_surface, (0, 0))
 
-        # Draw hover tooltip
+        # Draw the hover tooltip.
         if self.hovered and self.hovered is not None:
             # Calculate label position
             # Prefer bottom-right, but if there isn't enough space,
@@ -263,5 +314,5 @@ class GUI:
             # Draw label
             tooltip.layout(tooltip_rect)
             self._prepare_work_surface(surface.size)
-            self.renderer(self.work_surface, tooltip, theme)
+            self.renderer(tooltip, ctx)
             surface.blit(self.work_surface, (0, 0))

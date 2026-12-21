@@ -25,7 +25,10 @@ from james.elements.containers.panel import Panel
 from james.elements.containers.scrollable_display import ScrollableDisplay
 from james.elements.containers.table import Table
 from james.elements.interactive_leaves.button import CircleButton, RectButton
-from james.elements.interactive_leaves.input_box import InputBox
+from james.elements.interactive_leaves.input_box import (
+    InputBox,
+    set_cursor_flash_interval,
+)
 from james.elements.interactive_leaves.press_and_hold_button import PressAndHoldButton
 from james.elements.interactive_leaves.scrollbar import Scrollbar
 from james.elements.interactive_leaves.slider import Slider
@@ -40,6 +43,8 @@ from james.helpers.renderer import set_default_renderer
 from james.helpers.utils import AmbientMessage, get_text_surf
 
 __all__ = [
+    "GUI",
+    "NO_TOOLTIP",
     "AmbientMessage",
     "Axis",
     "CircleButton",
@@ -47,13 +52,11 @@ __all__ = [
     "Colour",
     "Divider",
     "Element",
-    "GUI",
     "Group",
-    "HBox",
     "HAlign",
+    "HBox",
     "InputBox",
     "Label",
-    "NO_TOOLTIP",
     "Panel",
     "PressAndHoldButton",
     "RectButton",
@@ -65,8 +68,9 @@ __all__ = [
     "SupportsGetItemColour",
     "Table",
     "TextAlign",
-    "VBox",
     "VAlign",
+    "VBox",
     "get_text_surf",
-    "set_default_renderer",
+    "set_cursor_flash_interval",
+    "set_default_renderer"
 ]

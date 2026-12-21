@@ -15,6 +15,7 @@
 
 import pygame as pg
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.enums import Axis
@@ -67,16 +68,8 @@ class Divider[K](Element[K]):
     def draw_primitive(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         pg.draw.rect(surface, theme[self.k_fg], self.rect)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        if visible_rect and not visible_rect.colliderect(self.rect):
-            return
-
-        self.draw_primitive(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)

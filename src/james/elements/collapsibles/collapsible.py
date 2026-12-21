@@ -16,10 +16,10 @@
 from typing import Literal
 
 import pygame as pg
-from pygame import Rect, Surface
+from pygame import Rect
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
 
 
 class Collapsible[K](Element[K]):
@@ -168,13 +168,8 @@ class Collapsible[K](Element[K]):
             return True
         return False
 
-    def draw_default(
-            self,
-            surface: Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         if self.expanded:
@@ -183,5 +178,5 @@ class Collapsible[K](Element[K]):
             children = (self.trigger,)
 
         for child in children:
-            if visible_rect is None or child.rect.colliderect(visible_rect):
-                child.draw_default(surface, theme, visible_rect)
+            if child.rect.colliderect(render_ctx.clip_rect):
+                child.draw_default(render_ctx)

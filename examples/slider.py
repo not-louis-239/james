@@ -2,8 +2,7 @@ from enum import Enum, auto
 
 import pygame as pg
 
-from james import Slider, Panel, GUI, Label, HBox, Spacer, VBox, SBox, HAlign
-
+from james import GUI, HAlign, HBox, Label, Panel, SBox, Slider, Spacer, VBox
 
 PADDING = 16
 FORCED_LABEL_WIDTH = 300

@@ -15,7 +15,7 @@
 
 import pygame as pg
 
-__version__ = (0, 3, 1)
+__version__ = "0.3.2"
 
 
 # Well, you found something here!
@@ -35,3 +35,7 @@ HITBOX_COLOUR_0 = (255, 0, 255)
 HITBOX_COLOUR_1 = (0, 255, 255)
 HITBOX_COLOUR_2 = (255, 255, 0)
 HITBOX_W = 1
+
+
+# Maximum catch-up updates to perform per frame
+MAX_UPDATES_PER_FRAME = 16

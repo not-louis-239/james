@@ -15,5 +15,4 @@
 
 from james.gui.gui_cls import GUI
 
-
 __all__ = ["GUI"]
