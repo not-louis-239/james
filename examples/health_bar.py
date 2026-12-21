@@ -110,7 +110,7 @@ def main():
     screen = pg.display.set_mode((WN_W, WN_H))
     pg.display.set_caption("James Health Bar Example")
 
-    font = pg.font.SysFont("Arial", 32)
+    font = pg.font.SysFont("Helvetica", 32)
     panel = Panel(
         VBox(
             bar := HealthBar(

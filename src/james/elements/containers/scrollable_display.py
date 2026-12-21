@@ -17,8 +17,9 @@ import pygame as pg
 
 from james._internals.constants import DUMMY_SURFACE
 from james.ctx import RenderContext
+from james.ctx.render import DrawFunc
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.enums import HAlign, VAlign
 from james.helpers.scroll_physics import ScrollPhysics
 from james.helpers.utils import clamp, contains_element

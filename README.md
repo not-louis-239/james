@@ -155,6 +155,8 @@ A custom element only needs to define:
 
         # Then your custom layout code for any children goes here.
 
+# TODO: Rewrite this section to match the new `draw_default` API.
+
     def draw_default(
         self,
         surface: pygame.Surface,
@@ -210,4 +212,4 @@ See [examples](./examples/) for some example scripts and classes that use or inh
 
 ## Licence
 
-Licensed under the Apache Licence v2.0.
+Licensed under the Apache Licence v2.0. See [LICENCE.md](./LICENCE.md) for the full licence text.

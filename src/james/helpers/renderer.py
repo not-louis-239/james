@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from james.ctx import RenderContext
-from james.helpers.custom_types import DrawFunc
+from james.ctx.render import DrawFunc
 
 if TYPE_CHECKING:
     from james.helpers.base_elem import Element

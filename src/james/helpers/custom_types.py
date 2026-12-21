@@ -15,18 +15,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
-
-from james.ctx import RenderContext
-
-if TYPE_CHECKING:
-    from james.helpers.base_elem import Element
-
-
-class DrawFunc(Protocol):
-    def __call__(self, elem: Element, render_ctx: RenderContext) -> None:
-        ...
-
+from typing import Protocol
 
 type Colour = tuple[int, int, int] | tuple[int, int, int, int]
 type IntCoord2 = tuple[int, int]  # e.g. (width, height)

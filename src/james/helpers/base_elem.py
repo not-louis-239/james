@@ -20,9 +20,8 @@ from abc import ABC, abstractmethod
 import pygame as pg
 
 from james._internals.constants import HITBOX_COLOUR_0, HITBOX_W
-from james.ctx import RenderContext
+from james.ctx.render import DrawFunc, RenderContext
 from james.helpers import renderer as _renderer
-from james.helpers.custom_types import DrawFunc
 from james.helpers.enums import Axis
 
 

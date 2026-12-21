@@ -21,9 +21,10 @@ from james._internals.constants import (
     MAX_UPDATES_PER_FRAME,
 )
 from james.ctx import RenderContext
+from james.ctx.render import DrawFunc
 from james.helpers import renderer as _renderer
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import SupportsGetItemColour
 
 # This is an alias for clarity.
 # By default, an element's tooltip is `None`, which shows no tooltip,
@@ -98,6 +99,9 @@ class GUI:
        """The duration of a single tick in seconds."""
        return 1 / self.tps
 
+    def _set_renderer(self, renderer: DrawFunc | None) -> None:
+        self.renderer = renderer or _renderer.DEFAULT_RENDERER
+
     def _prepare_work_surface(self, dims: tuple[int, int]) -> None:
         """Prepare a work surface of the correct size for drawing
         and clear it."""
@@ -105,9 +109,6 @@ class GUI:
         if self.work_surface.size != dims:
             self.work_surface = pg.Surface(dims, pg.SRCALPHA)
         self.work_surface.fill((0, 0, 0, 0))
-
-    def _set_renderer(self, renderer: DrawFunc | None) -> None:
-        self.renderer = renderer or _renderer.DEFAULT_RENDERER
 
     def _dispatch_to_target(self, target: Element, event: pg.Event) -> bool:
         # Walk the hit element's ancestors so containers can handle bubbled events.
@@ -145,7 +146,7 @@ class GUI:
 
     def handle_event(self, event: pg.Event) -> bool:
         """
-        Handle an event and return `True` if the event was
+        Handle a `pygame` event and return `True` if the event was
         consumed, otherwise return `False`.
           - Redirects pointer events to the topmost element that
             was hit, or lets the event fall through if no element
@@ -213,6 +214,8 @@ class GUI:
         return None
 
     def _run_tick(self, dt_s: float) -> None:
+        """Run a single fixed-timestep tick on the GUI."""
+
         new_hovered = self.hit_test(pg.mouse.get_pos())
 
         for layer in self.layers:

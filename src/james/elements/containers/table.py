@@ -23,9 +23,9 @@ from james._internals.constants import (
     HITBOX_W,
 )
 from james.ctx import RenderContext
+from james.ctx.render import DrawFunc
 from james.elements.containers.alignment_boxes import HBox
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc
 
 
 class Table[K](Element[K]):

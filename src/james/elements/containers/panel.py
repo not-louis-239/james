@@ -17,8 +17,9 @@
 import pygame as pg
 
 from james.ctx import RenderContext
+from james.ctx.render import DrawFunc
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import SupportsGetItemColour
 
 
 class Panel[K](Element[K]):
