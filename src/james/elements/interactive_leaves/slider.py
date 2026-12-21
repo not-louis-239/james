@@ -92,7 +92,7 @@ class Slider[K, T_vg](Element[K]):
     @property
     def k_groove(self) -> K:
         return (
-            self.k_groove_active if self.pressed
+            self.k_groove_active if self.pressed or (self._armed and self.hovered)
             else self.k_groove_hovered if self.hovered
             else self.k_groove_base
         )
@@ -100,7 +100,7 @@ class Slider[K, T_vg](Element[K]):
     @property
     def k_knob(self) -> K:
         return (
-            self.k_knob_active if self.pressed
+            self.k_knob_active if self.pressed or (self._armed and self.hovered)
             else self.k_knob_hovered if self.hovered
             else self.k_knob_base
         )

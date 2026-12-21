@@ -42,6 +42,7 @@ class Scrollbar[K](Element[K]):
         self.k_bar_hovered = k_bar_hovered if k_bar_hovered is not None else k_bar
         self.k_bar_pressed = k_bar_pressed if k_bar_pressed is not None else k_bar
         self.k_groove = k_groove
+
         # Preserve the pointer's offset from the thumb top while dragging.
         self._drag_offset_y: int | None = None
 
@@ -58,18 +59,43 @@ class Scrollbar[K](Element[K]):
             viewport_height = self.rect.height
             bar_height = int(self._get_bar_height_ratio() * viewport_height)
             scroll_range = self.tied_to.physics.disp_botright.y
+
             if scroll_range <= 0 or bar_height >= viewport_height:
                 return False
 
             frac = self.tied_to.physics.disp.y / scroll_range
             bar_top = self.rect.y + (viewport_height - bar_height) * frac
+
             thumb_rect = pg.Rect(
-                self.rect.x, bar_top, self.bar_thickness, bar_height
+                self.rect.x,
+                bar_top,
+                self.bar_thickness,
+                bar_height,
             )
+
             if thumb_rect.collidepoint(pos):
+                # Preserve the pointer's offset within the thumb.
                 self._drag_offset_y = pos[1] - thumb_rect.y
-                self.tied_to.physics.vel.y = 0
-                return True
+            else:
+                # Centre the thumb on the click position.
+                self._drag_offset_y = bar_height // 2
+
+            assert self._drag_offset_y is not None
+
+            # Immediately update the scroll position.
+            travel = viewport_height - bar_height
+            frac = min(
+                1.0,
+                max(
+                    0.0,
+                    (pos[1] - self.rect.y - self._drag_offset_y) / travel,
+                ),
+            )
+
+            self.tied_to.physics.disp.y = scroll_range * frac
+            self.tied_to.physics.vel.y = 0
+
+            return True
 
         elif event.type == pg.MOUSEMOTION and self._drag_offset_y is not None:
             pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
@@ -78,24 +104,32 @@ class Scrollbar[K](Element[K]):
 
             viewport_height = self.rect.height
             bar_height = int(self._get_bar_height_ratio() * viewport_height)
-            # The thumb's travel is shorter than the groove by its own height.
             travel = viewport_height - bar_height
+
             if travel <= 0:
                 self._drag_offset_y = None
                 return False
 
-            # Map the thumb position fraction onto the display's scroll range.
             frac = min(
                 1.0,
-                max(0.0, (pos[1] - self.rect.y - self._drag_offset_y) / travel),
+                max(
+                    0.0,
+                    (pos[1] - self.rect.y - self._drag_offset_y) / travel,
+                ),
             )
+
             self.tied_to.physics.disp.y = (
                 self.tied_to.physics.disp_botright.y * frac
             )
             self.tied_to.physics.vel.y = 0
+
             return True
 
-        elif event.type == pg.MOUSEBUTTONUP and event.button == 1 and self._drag_offset_y is not None:
+        elif (
+            event.type == pg.MOUSEBUTTONUP
+            and event.button == 1
+            and self._drag_offset_y is not None
+        ):
             self._drag_offset_y = None
             return True
 
@@ -134,7 +168,7 @@ class Scrollbar[K](Element[K]):
         pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], (groove_left_x, self.rect.y, self.groove_thickness, self.rect.h))
 
         # Draw the scroll bar
-        if self.pressed:
+        if self.pressed or self._drag_offset_y is not None:
             k_bar = self.k_bar_pressed
         elif self.hovered:
             k_bar = self.k_bar_hovered
@@ -143,7 +177,7 @@ class Scrollbar[K](Element[K]):
 
         # This assumes that the left will always allow the exact
         # amount of space for the bar to be centred in `self`'s rect.
-        bar_left_x = self.rect.x
+        bar_left_x = self.rect.centerx - self.bar_thickness / 2
         bar_height = self._get_bar_height_ratio() * self.rect.h
 
         # How far down the bar is as a fraction in [0..1] of how far down it can go

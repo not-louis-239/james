@@ -56,9 +56,9 @@ def main() -> None:
     screen = pg.display.set_mode((1120, 760), pg.RESIZABLE)
     pg.display.set_caption("James component showcase")
     clock = pg.time.Clock()
-    font = pg.font.SysFont("Helvetica", 18)
-    small = pg.font.SysFont("Helvetica", 15)
-    title = pg.font.SysFont("Helvetica", 28, bold=True)
+    font = pg.font.SysFont("Arial", 18)
+    small = pg.font.SysFont("Arial", 15)
+    title = pg.font.SysFont("Arial", 28, bold=True)
 
     status = Label(text="Ready - click controls, type in the input, scroll the list.", font=small, k_fg=Key.MUTED)
     value = Label(text="50%", font=font, k_fg=Key.ACCENT)

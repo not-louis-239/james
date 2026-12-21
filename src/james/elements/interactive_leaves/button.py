@@ -123,7 +123,7 @@ class _Button[K](Element[K]):
     @property
     def k_bg(self) -> K | None:
         return (
-            self.k_bg_pressed if self.pressed
+            self.k_bg_pressed if self.pressed or self._armed
             else self.k_bg_hovered if self.hovered
             else self.k_bg_colour
         )
@@ -131,7 +131,7 @@ class _Button[K](Element[K]):
     @property
     def k_fg(self) -> K | None:
         return (
-            self.k_fg_pressed if self.pressed
+            self.k_fg_pressed if self.pressed or self._armed
             else self.k_fg_hovered if self.hovered
             else self.k_fg_colour
         )
@@ -139,7 +139,7 @@ class _Button[K](Element[K]):
     @property
     def k_border(self) -> K | None:
         return (
-            self.k_border_pressed if self.pressed
+            self.k_border_pressed if self.pressed or self._armed
             else self.k_border_hovered if self.hovered
             else self.k_border_colour
         )
