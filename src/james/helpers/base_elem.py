@@ -20,8 +20,9 @@ from abc import ABC, abstractmethod
 import pygame as pg
 
 from james._internals.constants import HITBOX_COLOUR_0, HITBOX_W
+from james.ctx import RenderContext
 from james.helpers import renderer as _renderer
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import DrawFunc
 from james.helpers.enums import Axis
 
 
@@ -251,12 +252,6 @@ class Element[K](ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        """Default draw behaviour. You can use this or make your
-        own draw function if you need specialised behaviour."""
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        """Default draw behaviour."""
         raise NotImplementedError

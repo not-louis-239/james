@@ -17,21 +17,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pygame import Rect, Surface
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.ctx import RenderContext
+from james.helpers.custom_types import DrawFunc
 
 if TYPE_CHECKING:
     from james.helpers.base_elem import Element
 
 
-def default_renderer(surface: Surface, elem: Element, theme: SupportsGetItemColour, visible_rect: Rect | None = None) -> None:
+def default_renderer(elem: Element, render_ctx: RenderContext) -> None:
     """This is the default renderer that James will use if the user does
     not set one. It calls the `draw_default` method on the given element."""
 
-    if visible_rect is not None and not elem.rect.colliderect(visible_rect):
+    if render_ctx.clip_rect is not None and not elem.rect.colliderect(render_ctx.clip_rect):
         return
 
-    elem.draw_default(surface, theme, visible_rect)
+    elem.draw_default(render_ctx)
 
 
 DEFAULT_RENDERER: DrawFunc = default_renderer

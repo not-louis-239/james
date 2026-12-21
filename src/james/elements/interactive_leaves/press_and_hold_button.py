@@ -17,16 +17,13 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
-from collections.abc import Callable
 import pygame as pg
-from pygame import Font, Surface
+from pygame import Font
 
 from james._internals.constants import DUMMY_CLEAR, DUMMY_SURFACE
-from james.elements.interactive_leaves.button import (
-    CircleButton,  # importing from James directly causes an ImportError due to circular imports
-)
+from james.ctx import RenderContext
+from james.elements.interactive_leaves.button import CircleButton
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.utils import clamp
 
 
@@ -99,13 +96,11 @@ class PressAndHoldButton[K](CircleButton[K]):
         else:
             self.duration_held = 0
 
-    def draw_default(
-            self,
-            surface: Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        super().draw_default(surface, theme, visible_rect)
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
+            return
+
+        super().draw_default(render_ctx)
 
         # Draw the gradually filling arc
         required_length = self.r * 2
@@ -121,14 +116,14 @@ class PressAndHoldButton[K](CircleButton[K]):
             # otherwise alpha channel is overwritten instead of blended, leading to ugly,
             # unexpected artefacts.
             pg.draw.circle(
-                self.work_surface, theme[self.k_fg_arc], center=(self.r, self.r),
+                self.work_surface, render_ctx.theme[self.k_fg_arc], center=(self.r, self.r),
                 radius=self.r, width=self.border_w
             )
-            surface.blit(self.work_surface, (self.rect.centerx - self.r, self.rect.centery - self.r))
+            render_ctx.out_surface.blit(self.work_surface, (self.rect.centerx - self.r, self.rect.centery - self.r))
 
         elif prog > 0:
             # Draw a circle onto the work surface
-            pg.draw.circle(self.work_surface, theme[self.k_fg_arc], (self.r, self.r), self.r, width=self.border_w)
+            pg.draw.circle(self.work_surface, render_ctx.theme[self.k_fg_arc], (self.r, self.r), self.r, width=self.border_w)
 
             # Then "cut out" the arc shape using a sector and a mask
             # Pygame doesn't have a dedicated `pygame.draw.sector()` or `pygame.draw.filled_arc()`
@@ -153,4 +148,4 @@ class PressAndHoldButton[K](CircleButton[K]):
             # Finally, blit the work surface onto the main surface
             # This arc-and-mask approach is used because otherwise
             # it might not align visually with the border.
-            surface.blit(self.work_surface, (self.rect.centerx - self.r, self.rect.centery - self.r))
+            render_ctx.out_surface.blit(self.work_surface, (self.rect.centerx - self.r, self.rect.centery - self.r))

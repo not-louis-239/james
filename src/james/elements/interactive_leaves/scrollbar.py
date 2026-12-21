@@ -14,12 +14,11 @@
 
 
 import pygame as pg
-from pygame import Rect, Surface
+from pygame import Rect
 
+from james.ctx import RenderContext
 from james.elements.containers.scrollable_display import ScrollableDisplay
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
-
 
 
 class Scrollbar[K](Element[K]):
@@ -96,10 +95,9 @@ class Scrollbar[K](Element[K]):
             self.tied_to.physics.vel.y = 0
             return True
 
-        elif event.type == pg.MOUSEBUTTONUP and event.button == 1:
-            if self._drag_offset_y is not None:
-                self._drag_offset_y = None
-                return True
+        elif event.type == pg.MOUSEBUTTONUP and event.button == 1 and self._drag_offset_y is not None:
+            self._drag_offset_y = None
+            return True
 
         return False
 
@@ -125,17 +123,15 @@ class Scrollbar[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(
-            self,
-            surface: Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: Rect | None = None,
-        ) -> None:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
+            return
+
         centre_x = self.rect.x + self.rect.w // 2
 
         # Draw the groove first
         groove_left_x = centre_x - self.groove_thickness // 2
-        pg.draw.rect(surface, theme[self.k_groove], (groove_left_x, self.rect.y, self.groove_thickness, self.rect.h))
+        pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], (groove_left_x, self.rect.y, self.groove_thickness, self.rect.h))
 
         # Draw the scroll bar
         if self.pressed:
@@ -158,4 +154,4 @@ class Scrollbar[K](Element[K]):
 
         # Draw the scroll thumb itself
         bar_top_y = self.rect.y + (self.rect.h - bar_height) * frac
-        pg.draw.rect(surface, theme[k_bar], (bar_left_x, bar_top_y, self.bar_thickness, bar_height))
+        pg.draw.rect(render_ctx.out_surface, render_ctx.theme[k_bar], (bar_left_x, bar_top_y, self.bar_thickness, bar_height))

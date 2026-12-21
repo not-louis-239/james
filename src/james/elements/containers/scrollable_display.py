@@ -16,11 +16,12 @@
 import pygame as pg
 
 from james._internals.constants import DUMMY_SURFACE
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
-from james.helpers.scroll_physics import ScrollPhysics
-from james.helpers.utils import contains_element, clamp
 from james.helpers.enums import HAlign, VAlign
+from james.helpers.scroll_physics import ScrollPhysics
+from james.helpers.utils import clamp, contains_element
 
 
 class ScrollableDisplay[K](Element[K]):
@@ -121,9 +122,16 @@ class ScrollableDisplay[K](Element[K]):
             self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
 
         # Then redraw the content
-        visible_rect = self._get_displayable_rect()
-        self.internal_surface.fill((0, 0, 0, 0), visible_rect)
-        self.renderer(self.internal_surface, self.child, theme, visible_rect)
+        clip_rect = self._get_displayable_rect()
+        self.internal_surface.fill((0, 0, 0, 0), clip_rect)
+
+        redraw_ctx = RenderContext(
+            out_surface=self.internal_surface,
+            theme=theme,
+            clip_rect=clip_rect
+        )
+
+        self.renderer(self.child, redraw_ctx)
 
     def to_local(self, pos: tuple[int, int]) -> tuple[int, int]:
         dx, dy = pos[0] - self.rect.x, pos[1] - self.rect.y
@@ -224,14 +232,9 @@ class ScrollableDisplay[K](Element[K]):
         # Layout
         self.child.layout(child_rect)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        self.draw_primitive(surface, theme)
-        self.draw_default_border(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_border(render_ctx.out_surface, render_ctx.theme)

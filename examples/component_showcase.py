@@ -8,10 +8,10 @@ from enum import Enum, auto
 import pygame as pg
 
 from james import (
+    GUI,
     CircleButton,
     Collapsible,
     Divider,
-    GUI,
     HBox,
     InputBox,
     Label,

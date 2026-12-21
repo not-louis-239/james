@@ -22,9 +22,10 @@ from james._internals.constants import (
     HITBOX_COLOUR_2,
     HITBOX_W,
 )
+from james.ctx import RenderContext
 from james.elements.containers.alignment_boxes import HBox
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import DrawFunc
 
 
 class Table[K](Element[K]):
@@ -152,16 +153,11 @@ class Table[K](Element[K]):
             cell_left = rect.left
             cell_top += row_heights[rn]
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         for row in self.children:
             for elem in row.children:
-                if elem.visible:
-                    self.renderer(surface, elem, theme, visible_rect)
+                if elem.visible and render_ctx.clip_rect.colliderect(elem.rect):
+                    self.renderer(elem, render_ctx)

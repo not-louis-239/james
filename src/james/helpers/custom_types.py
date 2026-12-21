@@ -17,20 +17,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
-from pygame import Surface, Rect
+from james.ctx import RenderContext
 
 if TYPE_CHECKING:
     from james.helpers.base_elem import Element
 
 
 class DrawFunc(Protocol):
-    def __call__(
-            self,
-            surface: Surface,
-            elem: Element,
-            theme: SupportsGetItemColour,
-            visible_rect: Rect | None = None
-        ) -> None:
+    def __call__(self, elem: Element, render_ctx: RenderContext) -> None:
         ...
 
 

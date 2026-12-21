@@ -15,10 +15,10 @@
 
 from collections.abc import Iterator
 
-from pygame import Rect, Surface
+from pygame import Rect
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import SupportsGetItemColour
 
 
 class Group[K](Element[K]):
@@ -46,15 +46,10 @@ class Group[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(
-            self,
-            surface: Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         for child in self.children:
-            if visible_rect is None or child.rect.colliderect(visible_rect):
-                child.draw_default(surface, theme, visible_rect)
+            if child.rect.colliderect(render_ctx.clip_rect):
+                child.draw_default(render_ctx)

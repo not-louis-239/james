@@ -15,11 +15,15 @@
 
 import pygame as pg
 
-from james._internals.constants import DUMMY_SURFACE, HOVER_TOOLTIP_MARGIN, MAX_UPDATES_PER_FRAME
+from james._internals.constants import (
+    DUMMY_SURFACE,
+    HOVER_TOOLTIP_MARGIN,
+    MAX_UPDATES_PER_FRAME,
+)
+from james.ctx import RenderContext
 from james.helpers import renderer as _renderer
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
-
 
 # This is an alias for clarity.
 # By default, an element's tooltip is `None`, which shows no tooltip,
@@ -192,9 +196,8 @@ class GUI:
             consumed, _ = self._dispatch_pointer_event(event, pos)
             return consumed
 
-        if event.type in (pg.KEYDOWN, pg.KEYUP, pg.TEXTINPUT, pg.TEXTEDITING):
-            if self.focused is not None:
-                return self._dispatch_to_target(self.focused, event)
+        if event.type in (pg.KEYDOWN, pg.KEYUP, pg.TEXTINPUT, pg.TEXTEDITING) and self.focused is not None:
+            return self._dispatch_to_target(self.focused, event)
 
         return False
 
@@ -269,12 +272,19 @@ class GUI:
                 root.layout(rect)
 
     def draw(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
+        ctx = RenderContext(
+            out_surface=self.work_surface,
+            theme=theme,
+            clip_rect=self.work_surface.get_rect()
+        )
+
+        # Draw each root to the surface.
         for root in self.layers:
             self._prepare_work_surface(surface.size)
-            self.renderer(self.work_surface, root, theme)
+            self.renderer(root, ctx)
             surface.blit(self.work_surface, (0, 0))
 
-        # Draw hover tooltip
+        # Draw the hover tooltip.
         if self.hovered and self.hovered is not None:
             # Calculate label position
             # Prefer bottom-right, but if there isn't enough space,
@@ -301,5 +311,5 @@ class GUI:
             # Draw label
             tooltip.layout(tooltip_rect)
             self._prepare_work_surface(surface.size)
-            self.renderer(self.work_surface, tooltip, theme)
+            self.renderer(tooltip, ctx)
             surface.blit(self.work_surface, (0, 0))

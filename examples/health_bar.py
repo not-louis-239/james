@@ -22,7 +22,8 @@
 import pygame as pg
 
 from james import GUI, Element, HBox, Panel, RectButton, VBox
-from james.helpers.custom_types import Colour, SupportsGetItemColour
+from james.ctx import RenderContext
+from james.helpers.custom_types import Colour
 from james.helpers.utils import get_text_surf
 
 # This example just uses strings for the theme keys,
@@ -74,12 +75,12 @@ class HealthBar[K](Element[K]):
     def layout(self, rect: pg.Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, surface: pg.Surface, theme: SupportsGetItemColour, visible_rect: pg.Rect | None = None) -> None:
-        if visible_rect and not self.rect.colliderect(visible_rect):
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not self.rect.colliderect(render_ctx.clip_rect):
             return
 
         # Draw background
-        pg.draw.rect(surface, theme[self.k_bg], self.rect)
+        pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_bg], self.rect)
 
         # Draw health bar
         health_ratio = self.current_health / self.max_health
@@ -90,16 +91,16 @@ class HealthBar[K](Element[K]):
             k_fg_bar = self.k_fg_low
 
         pg.draw.rect(
-            surface, theme[k_fg_bar],
+            render_ctx.out_surface, render_ctx.theme[k_fg_bar],
             (self.rect.x, self.rect.y, self.rect.w * health_ratio, self.rect.height)
         )
 
         # Draw text
-        text_surf = get_text_surf(self.font, self.intrinsic_text(), theme[self.k_fg_text])
-        surface.blit(text_surf, text_surf.get_rect(center=self.rect.center))
+        text_surf = get_text_surf(self.font, self.intrinsic_text(), render_ctx.theme[self.k_fg_text])
+        render_ctx.out_surface.blit(text_surf, text_surf.get_rect(center=self.rect.center))
 
         # Draw border
-        pg.draw.rect(surface, theme[self.k_border], self.rect, width=self.border_w)
+        pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_border], self.rect, width=self.border_w)
 
 
 def main():

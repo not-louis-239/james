@@ -15,8 +15,9 @@
 
 import pygame as pg
 
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import DrawFunc, SupportsGetItemColour
+from james.helpers.custom_types import DrawFunc
 from james.helpers.enums import Axis, HAlign, VAlign
 
 
@@ -46,18 +47,13 @@ class _Box[K](Element[K]):
             for child in children:
                 self.add_child(child)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
         for child in self.children:
-            if visible_rect is None or visible_rect.colliderect(child.rect):
-                self.renderer(surface, child, theme, visible_rect)
+            if render_ctx.clip_rect.colliderect(child.rect):
+                self.renderer(child, render_ctx)
 
 class HBox[K](_Box[K]):
     """Horizontal box"""

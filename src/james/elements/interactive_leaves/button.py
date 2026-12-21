@@ -19,6 +19,7 @@ from pathlib import Path
 import pygame as pg
 
 from james._internals.img_cache import img_cache
+from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.utils import get_text_surf, resize_to_fit
@@ -90,9 +91,8 @@ class _Button[K](Element[K]):
         if not was_armed:
             return False
 
-        if self._event_hits_self(event) and self._should_activate():
-            if self.on_click is not None:
-                self.on_click()
+        if self._event_hits_self(event) and self._should_activate() and self.on_click is not None:
+            self.on_click()
 
         return True
 
@@ -177,17 +177,12 @@ class RectButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.rect(surface, theme[self.k_border], self.rect, self.border_w)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        self.draw_primitive(surface, theme)
-        self.draw_default_border(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_border(render_ctx.out_surface, render_ctx.theme)
 
 
 class CircleButton[K](_Button):
@@ -252,17 +247,12 @@ class CircleButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.circle(surface, theme[self.k_border], self.rect.center, self.r, width=self.border_w)
 
-    def draw_default(
-            self,
-            surface: pg.Surface,
-            theme: SupportsGetItemColour,
-            visible_rect: pg.Rect | None = None,
-        ) -> None:
-        if not self.visible:
+    def draw_default(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        self.draw_primitive(surface, theme)
-        self.draw_default_border(surface, theme)
+        self.draw_primitive(render_ctx.out_surface, render_ctx.theme)
+        self.draw_default_border(render_ctx.out_surface, render_ctx.theme)
 
     def preferred_size(self) -> tuple[int, int]:
         return (2 * self.r, 2 * self.r)
