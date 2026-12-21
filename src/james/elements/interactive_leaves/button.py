@@ -177,7 +177,7 @@ class RectButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.rect(surface, theme[self.k_border], self.rect, self.border_w)
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
@@ -247,7 +247,7 @@ class CircleButton[K](_Button):
         if self.k_border is not None and self.border_w:
             pg.draw.circle(surface, theme[self.k_border], self.rect.center, self.r, width=self.border_w)
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 

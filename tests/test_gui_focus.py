@@ -20,7 +20,7 @@ class Probe(Element):
     def preferred_size(self) -> tuple[int, int]:
         return self.rect.size
 
-    def draw_default(self, render_ctx) -> None:
+    def draw(self, render_ctx) -> None:
         pass
 
     def handle_event(self, event: pg.Event) -> bool:

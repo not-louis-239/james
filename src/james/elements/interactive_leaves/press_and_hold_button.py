@@ -96,11 +96,11 @@ class PressAndHoldButton[K](CircleButton[K]):
         else:
             self.duration_held = 0
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
-        super().draw_default(render_ctx)
+        super().draw(render_ctx)
 
         # Draw the gradually filling arc
         required_length = self.r * 2

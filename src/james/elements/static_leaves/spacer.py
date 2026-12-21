@@ -34,5 +34,5 @@ class Spacer[K](Element[K]):
     def layout(self, rect: Rect) -> None:
         self.assign_rect(rect)
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         """Draws nothing, as a Spacer is invisible."""

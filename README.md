@@ -157,7 +157,7 @@ A custom element only needs to define:
 
 # TODO: Rewrite this section to match the new `draw_default` API.
 
-    def draw_default(
+    def draw(
         self,
         surface: pygame.Surface,
         theme: james.SupportsGetItemColour,

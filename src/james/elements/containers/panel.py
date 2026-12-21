@@ -78,7 +78,7 @@ class Panel[K](Element[K]):
             child_rect = rect.inflate(-2 * self.horiz_padding, -2 * self.vert_padding)
             self.child.layout(child_rect)
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 

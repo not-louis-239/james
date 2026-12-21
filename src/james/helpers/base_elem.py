@@ -247,6 +247,6 @@ class Element[K](ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         """Default draw behaviour."""
         raise NotImplementedError

@@ -153,7 +153,7 @@ class Table[K](Element[K]):
             cell_left = rect.left
             cell_top += row_heights[rn]
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 

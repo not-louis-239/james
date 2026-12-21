@@ -38,8 +38,17 @@ class ScrollableDisplay[K](Element[K]):
             border_w: int = 0,
             hover_tooltip: Element | None = None,
             min_internal_w: int = 0,
-            min_internal_h: int = 0
+            min_internal_h: int = 0,
+            fill_width: bool = False,
+            fill_height: bool = False,
         ) -> None:
+        """
+        fill_width (bool):
+            Forces the child's minimum width to the same width as the `ScrollableDisplay`'s viewport.
+        fill_height (bool):
+            Forces the child's minimum height to the same height as the `ScrollableDisplay`'s viewport.
+        """
+
         super().__init__(flex=flex, shrink=shrink, interactive=True, hover_tooltip=hover_tooltip)
 
         self.child = child
@@ -57,6 +66,8 @@ class ScrollableDisplay[K](Element[K]):
 
         self.min_internal_w = min_internal_w
         self.min_internal_h = min_internal_h
+        self.fill_width = fill_width
+        self.fill_height = fill_height
 
     def jump_to(
         self,
@@ -107,19 +118,30 @@ class ScrollableDisplay[K](Element[K]):
         self.physics.disp.y = clamp(self.physics.disp.y, self.physics.disp_topleft.y, self.physics.disp_botright.y)
         self.physics.vel.update(0)
 
-    def _calc_internal_rect(self) -> pg.Rect:
+    def _calc_internal_size(self) -> tuple[int, int]:
         child_preferred_w, child_preferred_h = self.child.preferred_size()
-        w, h = max(self.min_internal_w, child_preferred_w), max(self.min_internal_h, child_preferred_h)
-        child_rect = pg.Rect(0, 0, w, h)
+        viewport_w, viewport_h = self.rect.size
 
-        return child_rect
+        content_w = max(
+            child_preferred_w,
+            self.min_internal_w,
+            viewport_w if self.fill_width else 0,
+        )
+
+        content_h = max(
+            child_preferred_h,
+            self.min_internal_h,
+            viewport_h if self.fill_height else 0,
+        )
+
+        return (content_w, content_h)
 
     def _refresh_internal_surface(self, theme: SupportsGetItemColour) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending
         on what is inside `self`. """
 
         # Resize the surface if needed
-        if (required_size := self._calc_internal_rect().size) != self.internal_surface.get_size():
+        if (required_size := self._calc_internal_size()) != self.internal_surface.get_size():
             self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
 
         # Then redraw the content
@@ -228,12 +250,12 @@ class ScrollableDisplay[K](Element[K]):
         self.assign_rect(rect)
 
         # Enforce minimum size constraints so that the child doesn't collapse in on themself.
-        child_rect = self._calc_internal_rect()
+        child_size = self._calc_internal_size()
 
         # Layout
-        self.child.layout(child_rect)
+        self.child.layout(pg.Rect(0, 0, *child_size))
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 

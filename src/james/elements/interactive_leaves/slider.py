@@ -184,7 +184,7 @@ class Slider[K, T_vg](Element[K]):
 
         return preferred_height, preferred_width
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 

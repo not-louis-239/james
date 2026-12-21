@@ -168,7 +168,7 @@ class Collapsible[K](Element[K]):
             return True
         return False
 
-    def draw_default(self, render_ctx: RenderContext) -> None:
+    def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
             return
 
@@ -179,4 +179,4 @@ class Collapsible[K](Element[K]):
 
         for child in children:
             if child.rect.colliderect(render_ctx.clip_rect):
-                child.draw_default(render_ctx)
+                child.draw(render_ctx)

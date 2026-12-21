@@ -31,7 +31,7 @@ def default_renderer(elem: Element, render_ctx: RenderContext) -> None:
     if render_ctx.clip_rect is not None and not elem.rect.colliderect(render_ctx.clip_rect):
         return
 
-    elem.draw_default(render_ctx)
+    elem.draw(render_ctx)
 
 
 DEFAULT_RENDERER: DrawFunc = default_renderer
