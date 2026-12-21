@@ -19,142 +19,296 @@ import pygame as pg
 from james._internals.constants import (
     HITBOX_COLOUR_0,
     HITBOX_COLOUR_1,
-    HITBOX_COLOUR_2,
     HITBOX_W,
 )
 from james.ctx import RenderContext
-from james.elements.containers.alignment_boxes import HBox
 from james.helpers.base_elem import Element
+from james.helpers.enums import Axis
+
+
+class Cell:
+    def __init__(self, elem: Element, *, colspan: int = 1) -> None:
+        """
+        Args:
+            elem (Element):
+                The element to be displayed in the cell.
+            colspan (int | None):
+                The number of columns the cell should span.
+                    - `1` -> one column (the default).
+                    - `>1` -> the cell spans multiple columns.
+                    - `-1` -> the cell spans the remaining columns.
+                      Only one cell per row can have a colspan of -1.
+        """
+        if colspan == 0 or colspan < -1:
+            raise ValueError("colspan must be 1 or greater, or -1")
+
+        self.elem = elem
+        self.colspan = colspan
+
+
+type TableCellContents = Element | Cell
 
 
 class Table[K](Element[K]):
     def __init__(
-            self, *rows: HBox, flex: float = 0, shrink: float = 0.0,
-            cell_inset: int = 0,
-            row_flexes: list[float] | None = None,
-            column_flexes: list[float] | None = None,
-            hover_tooltip: Element | None = None
+            self,
+            rows: list[list[TableCellContents]],
+            *,
+            flex: float = 0,
+            shrink: float = 0,
+            interactive: bool = False,
+            hover_tooltip: Element | None = None,
+            row_gap: int = 0,
+            column_gap: int = 0,
         ) -> None:
-        super().__init__(flex=flex, shrink=shrink, hover_tooltip=hover_tooltip)
+        super().__init__(flex=flex, shrink=shrink, interactive=interactive, hover_tooltip=hover_tooltip)
 
-        self.cell_inset = cell_inset
+        self.rows: list[list[Cell]] = []
+        self.row_gap = row_gap
+        self.column_gap = column_gap
 
-        self.row_flexes = row_flexes or []
-        self.column_flexes = column_flexes or []
-
+        # Normalise everything to cells
         for row in rows:
-            self.add_child(row)
+            cells: list[Cell] = []
+            flex_cell_found = False
 
-        self._validate()
+            for cell in row:
+                cell_obj = cell if isinstance(cell, Cell) else Cell(elem=cell)
+
+                if cell_obj.colspan == -1:
+                    if flex_cell_found:
+                        raise ValueError("Only one cell can have a flexible colspan")
+                    flex_cell_found = True
+
+                cells.append(cell_obj)
+                self.add_child(cell_obj.elem)
+
+            self.rows.append(cells)
+
+    def _get_column_count(self) -> int:
+        """Determine the number of columns, excluding rows
+        containing cells with flexible colspans."""
+        return max(
+            (
+                sum(cell.colspan for cell in row if cell.colspan > 0)
+                for row in self.rows
+            ),
+            default=0,
+        )
+
+    def _get_resolved_rows(self) -> list[list[tuple[Cell, int]]]:
+        """Resolve flexible colspans into actual column counts.
+
+        Returns:
+            list[list[tuple[Cell, int]]]
+                The grid of cells and their respective colspans."""
+
+        num_columns = self._get_column_count()
+        resolved_rows = []
+
+        for row in self.rows:
+            resolved = []
+            occupied = 0
+
+            for cell in row:
+                colspan = cell.colspan
+
+                if colspan == -1:
+                    colspan = num_columns - occupied
+
+                    if colspan <= 0:
+                        raise ValueError(
+                            "Flexible colspan has no remaining columns"
+                        )
+
+                if occupied + colspan > num_columns:
+                    raise ValueError(
+                        "Row contains more columns than the table"
+                    )
+
+                resolved.append((cell, colspan))
+                occupied += colspan
+
+            resolved_rows.append(resolved)
+
+        return resolved_rows
+
+    def _get_column_widths(
+            self,
+            resolved_rows: list[list[tuple[Cell, int]]],
+        ) -> list[int]:
+        """Calculate preferred column widths."""
+
+        num_columns = self._get_column_count()
+        widths = [0] * num_columns
+
+        # First, measure cells occupying exactly one column.
+        for row in resolved_rows:
+            column = 0
+
+            for cell, colspan in row:
+                if colspan == 1:
+                    width, _ = cell.elem.preferred_size()
+                    widths[column] = max(widths[column], width)
+
+                column += colspan
+
+        # Then accommodate cells spanning multiple columns.
+        for row in resolved_rows:
+            column = 0
+
+            for cell, colspan in row:
+                if colspan > 1:
+                    width, _ = cell.elem.preferred_size()
+
+                    available = (
+                        sum(widths[column:column + colspan])
+                        + self.column_gap * (colspan - 1)
+                    )
+
+                    deficit = max(0, width - available)
+
+                    if deficit:
+                        # Distribute the additional width evenly.
+                        quotient, remainder = divmod(deficit, colspan)
+
+                        for i in range(colspan):
+                            widths[column + i] += quotient + (i < remainder)
+
+                column += colspan
+
+        return widths
+
+    def preferred_size(self) -> tuple[int, int]:
+        if not self.rows:
+            return 0, 0
+
+        resolved_rows = self._get_resolved_rows()
+        column_widths = self._get_column_widths(resolved_rows)
+
+        row_heights = [
+            max(
+                (cell.elem.preferred_size()[1] for cell, _ in row),
+                default=0,
+            )
+            for row in resolved_rows
+        ]
+
+        width = sum(column_widths) + max(0, len(column_widths) - 1) * self.column_gap
+        height = sum(row_heights) + max(0, len(row_heights) - 1) * self.row_gap
+
+        return width, height
+
+
+    def layout(self, rect: pg.Rect) -> None:
+        self.assign_rect(rect)
+
+        if not self.rows:
+            return
+
+        resolved_rows = self._get_resolved_rows()
+        column_widths = self._get_column_widths(resolved_rows)
+
+        row_heights = [
+            max(
+                (cell.elem.preferred_size()[1] for cell, _ in row),
+                default=0,
+            )
+            for row in resolved_rows
+        ]
+
+        # Calculate column flex weights.
+        column_flexes = [0.0] * len(column_widths)
+
+        for row in resolved_rows:
+            column = 0
+
+            for cell, colspan in row:
+                if colspan == 1:
+                    column_flexes[column] = max(
+                        column_flexes[column],
+                        cell.elem.flex_for(Axis.HORIZONTAL),
+                    )
+
+                column += colspan
+
+        # Calculate row flex weights.
+        row_flexes = [
+            max(
+                (
+                    cell.elem.flex_for(Axis.VERTICAL)
+                    for cell, _ in row
+                ),
+                default=0.0,
+            )
+            for row in resolved_rows
+        ]
+
+        # Distribute surplus horizontal space.
+        available_width = rect.width - self.column_gap * (len(column_widths) - 1)
+        surplus_width = max(0, available_width - sum(column_widths))
+        total_column_flex = sum(column_flexes)
+
+        if total_column_flex:
+            remaining = surplus_width
+
+            for i, flex in enumerate(column_flexes):
+                extra = round(surplus_width * flex / total_column_flex)
+                column_widths[i] += extra
+                remaining -= extra
+
+            # Correct rounding discrepancies.
+            if remaining:
+                column_widths[-1] += remaining
+
+        # Distribute surplus vertical space.
+        available_height = rect.height - self.row_gap * (len(row_heights) - 1)
+        surplus_height = max(0, available_height - sum(row_heights))
+        total_row_flex = sum(row_flexes)
+
+        if total_row_flex:
+            remaining = surplus_height
+
+            for i, flex in enumerate(row_flexes):
+                extra = round(surplus_height * flex / total_row_flex)
+                row_heights[i] += extra
+                remaining -= extra
+
+            row_heights[-1] += remaining
+
+        # Position cells.
+        y = rect.y
+
+        for row, row_height in zip(resolved_rows, row_heights):
+            x = rect.x
+            column = 0
+
+            for cell, colspan in row:
+                width = (
+                    sum(column_widths[column:column + colspan])
+                    + self.column_gap * (colspan - 1)
+                )
+
+                cell.elem.layout(pg.Rect(x, y, width, row_height))
+
+                x += width + self.column_gap
+                column += colspan
+
+            y += row_height + self.row_gap
 
     def draw_hitbox(self, surface: pg.Surface) -> None:
         pg.draw.rect(surface, HITBOX_COLOUR_0, self.rect, HITBOX_W)
 
-        for row in self.children:
-            pg.draw.rect(surface, HITBOX_COLOUR_1, row.rect, HITBOX_W)
-
-            for cell in row.children:
-                pg.draw.rect(surface, HITBOX_COLOUR_2, cell.rect, HITBOX_W)
-
-    def _validate(self) -> None:
-        length = len(self.children[0].children)
-        if not all(len(row.children) == length for row in self.children):
-            raise ValueError("All rows must have the same number of columns")
-
-        num_rows, num_cols = len(self.children), len(self.children[0].children)
-
-        num_row_flexes = len(self.row_flexes)
-        if num_row_flexes < num_rows:
-            self.row_flexes.extend([0.0] * (num_rows - num_row_flexes))
-        elif num_row_flexes > num_rows:
-            self.row_flexes = self.row_flexes[:num_rows]
-
-        num_column_flexes = len(self.column_flexes)
-        if num_column_flexes < num_cols:
-            self.column_flexes.extend([0.0] * (num_cols - num_column_flexes))
-        elif num_column_flexes > num_cols:
-            self.column_flexes = self.column_flexes[:num_cols]
-
-    def preferred_size(self) -> tuple[int, int]:
-        # Measurement pass - find the maximum width and height of each column and row
-        preferred_sizes: list[list[tuple[int, int]]] = []
-
-        for row in self.children:
-            row_sizes: list[tuple[int, int]] = []
-            for cell in row.children:
-                cell_w, cell_h = cell.preferred_size()
-                row_sizes.append((cell_w + 2 * self.cell_inset, cell_h + 2 * self.cell_inset))
-            preferred_sizes.append(row_sizes)
-
-        # Row heights
-        row_heights = [max(size[1] for size in row) for row in preferred_sizes]
-
-        # Column widths
-        column_widths = [
-            max(preferred_sizes[row_idx][col_idx][0]
-            for row_idx in range(len(self.children)))
-            for col_idx in range(len(preferred_sizes[0]))
-        ]
-
-        return (sum(column_widths), sum(row_heights))
-
-    def layout(self, rect: pg.Rect) -> None:
-        self._validate()
-
-        self.assign_rect(rect)
-
-        # Measurement pass - find the maximum width and height of each column and row
-        preferred_sizes = [
-            [tuple(n + 2 * self.cell_inset for n in c.preferred_size()) for c in row.children]
-            for row in self.children
-        ]
-
-        # Row heights
-        row_heights = [max(size[1] for size in row) for row in preferred_sizes]
-
-        # Column widths
-        column_widths = [
-            max(preferred_sizes[row_idx][col_idx][0]
-            for row_idx in range(len(self.children)))
-            for col_idx in range(len(preferred_sizes[0]))
-        ]
-
-        # Assign flex space
-        leftover_w = rect.width - sum(column_widths)
-        leftover_h = rect.height - sum(row_heights)
-
-        column_flex_indices = [i for i in range(len(self.column_flexes)) if self.column_flexes[i]]
-        row_flex_indices = [i for i in range(len(self.row_flexes)) if self.row_flexes[i]]
-
-        total_row_flex = sum(self.row_flexes)
-        total_column_flex = sum(self.column_flexes)
-
-        for idx in row_flex_indices:
-            row_heights[idx] += round(leftover_h * self.row_flexes[idx] / total_row_flex)
-        for idx in column_flex_indices:
-            column_widths[idx] += round(leftover_w * self.column_flexes[idx] / total_column_flex)
-
-        # Assignment pass - assign space
-        cell_left, cell_top = rect.topleft
-
-        for rn, row in enumerate(self.children):
-            row.rect = pg.Rect(cell_left, cell_top, sum(column_widths), row_heights[rn])
-
-            for cn, cell in enumerate(row.children):
-                cell.layout(pg.Rect(
-                    cell_left + self.cell_inset, cell_top + self.cell_inset,
-                    max(0, column_widths[cn] - 2 * self.cell_inset), max(0, row_heights[rn] - 2 * self.cell_inset)
-                ))
-                cell_left += column_widths[cn]
-
-            cell_left = rect.left
-            cell_top += row_heights[rn]
+        for row in self.rows:
+            for cell in row:
+                pg.draw.rect(
+                    surface,
+                    HITBOX_COLOUR_1,
+                    cell.elem.rect,
+                    HITBOX_W,
+                )
 
     def draw(self, render_ctx: RenderContext) -> None:
-        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
-            return
-
-        for row in self.children:
-            for elem in row.children:
-                if elem.visible and render_ctx.clip_rect.colliderect(elem.rect):
-                    elem.draw(render_ctx)
+        for row in self.rows:
+            for cell in row:
+                cell.elem.draw(render_ctx)

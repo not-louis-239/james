@@ -24,7 +24,7 @@ from james.elements.containers.alignment_boxes import HBox, SBox, VBox
 from james.elements.containers.group import Group
 from james.elements.containers.panel import Panel
 from james.elements.containers.scrollable_display import ScrollableDisplay
-from james.elements.containers.table import Table
+from james.elements.containers.table import Cell, Table
 from james.elements.interactive_leaves.button import CircleButton, RectButton
 from james.elements.interactive_leaves.input_box import (
     InputBox,
@@ -47,6 +47,7 @@ __all__ = [
     "NO_TOOLTIP",
     "AmbientMessage",
     "Axis",
+    "Cell",
     "CircleButton",
     "Collapsible",
     "Colour",
