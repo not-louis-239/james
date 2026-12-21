@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 import pygame as pg
 
+from james._internals.constants import LOW_ALPHA
 from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
@@ -110,7 +111,7 @@ class InputBox[K](Element[K]):
         self.k_border_pressed  = k_border_pressed if k_border_pressed is not None else k_border_colour
         self.k_border_active = k_border_active if k_border_active is not None else self.k_border_pressed
 
-        self.k_sentinel = k_sentinel if k_sentinel is not None else self.k_fg_colour
+        self.k_sentinel = k_sentinel
         self.k_cursor = k_cursor
         self.k_bg_selection = k_bg_selection
 
@@ -134,8 +135,7 @@ class InputBox[K](Element[K]):
     @property
     def k_fg(self) -> K:
         return (
-            self.k_sentinel if not self.text
-            else self.k_fg_active if self.active
+            self.k_fg_active if self.active
             else self.k_fg_hovered if self.hovered
             else self.k_fg_colour
         )
@@ -576,7 +576,7 @@ class InputBox[K](Element[K]):
             if self.k_bg_selection is not None:
                 selection_colour = theme[self.k_bg_selection]
             else:
-                selection_colour = (*theme[self.k_cursor][:3], 128)
+                selection_colour = (*theme[self.k_cursor][:3], LOW_ALPHA)
 
             left, right = min(self.selection_anchor, self.cursor_pos), max(self.selection_anchor, self.cursor_pos)
             select_left = text_left + max(0, self.font.size(self.text[:left])[0] - self.scroll_offset)
@@ -584,12 +584,22 @@ class InputBox[K](Element[K]):
             draw_translucent_rect(surface, selection_colour, (select_left, text_top, select_right - select_left, self.font.get_height()))
 
         # Draw text if it is present
+
         if self.text:
             text_surf = self.font.render(self.text, True, theme[self.k_fg])
+        elif self.sentinel_text:
+            # Use a low-alpha version of the foreground colour as a sentinel default if
+            # the sentinel colour is not specified.
+            if self.k_sentinel is not None:
+                sentinel_colour = theme[self.k_sentinel]
+            else:
+                sentinel_colour = (*theme[self.k_fg][:3], LOW_ALPHA)
 
-        elif self.k_sentinel is not None and self.sentinel_text:
-            text_surf = self.font.render(self.sentinel_text, True, theme[self.k_sentinel])
-
+            # Font.render() does not preserve colour alpha on its default
+            # surface; render opaque text, then apply the requested alpha.
+            text_surf = self.font.render(self.sentinel_text, True, sentinel_colour[:3])
+            if len(sentinel_colour) == 4 and sentinel_colour[3] < 255:
+                text_surf.set_alpha(sentinel_colour[3])
         else:
             return
 

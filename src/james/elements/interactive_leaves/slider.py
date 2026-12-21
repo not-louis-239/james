@@ -5,11 +5,20 @@ import pygame as pg
 from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.enums import Axis, SliderStyle
-from james.helpers.utils import lerp
+from james.helpers.utils import clamp, lerp
 
 
 class Slider[K, T_vg](Element[K]):
-    """A UI slider."""
+    """A UI slider whose knob stays within the slider's bounds.
+
+    At 0% progress, the knob centre is ``knob_size / 2`` pixels from the
+    left or top of the groove. At 100%, it is ``knob_size / 2`` pixels from the
+    right or bottom of the groove. The knob does not move past those bounds.
+
+    WARNING: Do not put this next to an element that frequently changes size
+    in a way that could affect the amount of space available for the `Slider`,
+    or you may encounter unpredictable and erratic behavior.
+    """
 
     def __init__(
             self, *,
@@ -69,10 +78,30 @@ class Slider[K, T_vg](Element[K]):
     def set_position(self, new_position: float) -> None:
         if not 0 <= new_position <= 1:
             raise ValueError("Position must be between 0 and 1")
+
         if new_position == self._position:
             return
+
         self._position = new_position
         self.on_updated(self.value_getter(new_position))
+
+    def _get_progress_for_pos(self, pos: tuple[int, int]) -> float:
+        """Map a pointer position to the knob's bounded progress range."""
+
+        if self.orientation == Axis.HORIZONTAL:
+            start = self.rect.left + self.knob_size / 2
+            end = self.rect.right - self.knob_size / 2
+            pointer = pos[0]
+        else:
+            start = self.rect.top + self.knob_size / 2
+            end = self.rect.bottom - self.knob_size / 2
+            pointer = pos[1]
+
+        if end <= start:
+            return 0.0
+
+        progress = clamp((pointer - start) / (end - start), 0.0, 1.0)
+        return progress
 
     @property
     def current_position(self) -> float:
@@ -92,7 +121,7 @@ class Slider[K, T_vg](Element[K]):
     @property
     def k_groove(self) -> K:
         return (
-            self.k_groove_active if self.pressed or (self._armed and self.hovered)
+            self.k_groove_active if self.pressed or self._armed
             else self.k_groove_hovered if self.hovered
             else self.k_groove_base
         )
@@ -100,7 +129,7 @@ class Slider[K, T_vg](Element[K]):
     @property
     def k_knob(self) -> K:
         return (
-            self.k_knob_active if self.pressed or (self._armed and self.hovered)
+            self.k_knob_active if self.pressed or self._armed
             else self.k_knob_hovered if self.hovered
             else self.k_knob_base
         )
@@ -129,25 +158,14 @@ class Slider[K, T_vg](Element[K]):
             if not self._armed:
                 return False
             self._armed = False
-            pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
-            if self.parent is not None:
-                pos = self.parent.global_to_local(pos)
+            # The last press or motion event already established the value.
+            # Release only ends the drag; its position may differ slightly
+            # from the last motion event and must not cause a final snap.
+            return True
         else:
             return False
 
-        if self.orientation == Axis.HORIZONTAL:
-            start = self.rect.left + self.knob_size / 2
-            end = self.rect.right - self.knob_size / 2
-            pointer = pos[0]
-        else:
-            start = self.rect.top + self.knob_size / 2
-            end = self.rect.bottom - self.knob_size / 2
-            pointer = pos[1]
-
-        if end <= start:
-            self.set_position(0.0)
-        else:
-            self.set_position(max(0.0, min(1.0, (pointer - start) / (end - start))))
+        self.set_position(self._get_progress_for_pos(pos))
         return True
 
     def hit_test(self, pos: tuple[int, int]) -> Element | None:
@@ -182,13 +200,13 @@ class Slider[K, T_vg](Element[K]):
         groove_rect = pg.Rect(centre[0] - groove_w / 2, centre[1] - groove_h / 2, groove_w, groove_h)
 
         if self.orientation == Axis.HORIZONTAL:
-            left = groove_rect.left + self.groove_thickness / 2
-            right = groove_rect.right - self.groove_thickness / 2
-            knob_centre = lerp(left, right, self._position), groove_rect.centery
+            start = self.rect.left + self.knob_size / 2
+            end = self.rect.right - self.knob_size / 2
+            knob_centre = lerp(start, end, self._position), groove_rect.centery
         else:
-            top = groove_rect.top + self.groove_thickness / 2
-            bottom = groove_rect.bottom - self.groove_thickness / 2
-            knob_centre = groove_rect.centerx, lerp(top, bottom, self._position)
+            start = self.rect.top + self.knob_size / 2
+            end = self.rect.bottom - self.knob_size / 2
+            knob_centre = groove_rect.centerx, lerp(start, end, self._position)
 
         if self.style == SliderStyle.CIRCLE:
             # Draw groove

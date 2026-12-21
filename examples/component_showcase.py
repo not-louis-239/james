@@ -12,7 +12,9 @@ from james import (
     CircleButton,
     Collapsible,
     Divider,
+    HAlign,
     HBox,
+    SBox,
     InputBox,
     Label,
     Panel,
@@ -51,6 +53,11 @@ THEME = {
 }
 
 
+# XXX: Fix: PressAndHoldButton can still accumulate progress when the pointer
+# goes over it even if it is focusing on a different element, even though
+# when its' progress is full, it correctly doesn't trigger a click event.
+
+
 def main() -> None:
     pg.init()
     screen = pg.display.set_mode((1120, 760), pg.RESIZABLE)
@@ -60,7 +67,11 @@ def main() -> None:
     small = pg.font.SysFont("Arial", 15)
     title = pg.font.SysFont("Arial", 28, bold=True)
 
-    status = Label(text="Ready - click controls, type in the input, scroll the list.", font=small, k_fg=Key.MUTED)
+    status = Label(
+        text="Ready - click controls, type in the input, scroll the list.",
+        font=small,
+        k_fg=Key.MUTED,
+    )
     value = Label(text="50%", font=font, k_fg=Key.ACCENT)
 
     def set_level(position: float) -> None:
@@ -68,7 +79,9 @@ def main() -> None:
 
     def button(text: str, callback) -> RectButton:
         return RectButton(
-            text=text, font=small, inset=9,
+            text=text,
+            font=small,
+            inset=9,
             k_bg_colour=Key.SURFACE,
             k_bg_hovered=Key.SURFACE_HOVER,
             k_bg_pressed=Key.SURFACE_ACTIVE,
@@ -77,71 +90,147 @@ def main() -> None:
         )
 
     input_box = InputBox(
-        font=font, inset=9, sentinel_text="Type here…",
-        k_fg_colour=Key.TEXT, k_bg_colour=Key.SURFACE,
-        k_border_colour=Key.BORDER, k_cursor=Key.ACCENT, border_w=1,
+        font=font,
+        inset=9,
+        sentinel_text="Type here…",
+        k_fg_colour=Key.TEXT,
+        k_bg_colour=Key.SURFACE,
+        k_border_colour=Key.BORDER,
+        k_cursor=Key.ACCENT,
+        border_w=1,
     )
 
     scroll_content = VBox(
         *[
-            Label(text=f"Scrollable row {n:02d} — wheel or drag the bar", font=small,
-                  inset=8, k_fg=Key.TEXT, k_bg=Key.SURFACE if n % 2 else Key.PANEL)
+            Label(
+                text=f"Scrollable row {n:02d} — wheel or drag the bar",
+                font=small,
+                inset=8,
+                k_fg=Key.TEXT,
+                k_bg=Key.SURFACE if n % 2 else Key.PANEL,
+            )
             for n in range(1, 19)
         ],
         gap=3,
     )
     scroll = ScrollableDisplay(
-        scroll_content, flex=1, k_bg=Key.PANEL, k_border=Key.BORDER, border_w=1,
+        scroll_content,
+        flex=1,
+        k_bg=Key.PANEL,
+        k_border=Key.BORDER,
+        border_w=1,
     )
     scrollbar = Scrollbar(
-        tied_to=scroll, bar_thickness=12, groove_thickness=16,
-        k_bar=Key.ACCENT, k_bar_hovered=Key.TEXT, k_bar_pressed=Key.TEXT,
+        tied_to=scroll,
+        bar_thickness=12,
+        groove_thickness=16,
+        k_bar=Key.ACCENT,
+        k_bar_hovered=Key.TEXT,
+        k_bar_pressed=Key.TEXT,
         k_groove=Key.SURFACE,
     )
     scroll_and_bar = HBox(scroll, scrollbar, gap=8, flex=1)
 
     table = Table(
-        HBox(Label(text="Name", font=small, k_fg=Key.ACCENT), Label(text="State", font=small, k_fg=Key.ACCENT), gap=24),
-        HBox(Label(text="Button", font=small, k_fg=Key.TEXT), Label(text="Clickable", font=small, k_fg=Key.MUTED), gap=24),
-        HBox(Label(text="Slider", font=small, k_fg=Key.TEXT), Label(text="Draggable", font=small, k_fg=Key.MUTED), gap=24),
-        HBox(Label(text="Input", font=small, k_fg=Key.TEXT), Label(text="Keyboard focus", font=small, k_fg=Key.MUTED), gap=24),
-        cell_inset=7, row_flexes=[0, 0, 0, 0], column_flexes=[1, 1],
+        HBox(
+            Label(text="Name", font=small, k_fg=Key.ACCENT),
+            Label(text="State", font=small, k_fg=Key.ACCENT),
+            gap=24,
+        ),
+        HBox(
+            Label(text="Button", font=small, k_fg=Key.TEXT),
+            Label(text="Clickable", font=small, k_fg=Key.MUTED),
+            gap=24,
+        ),
+        HBox(
+            Label(text="Slider", font=small, k_fg=Key.TEXT),
+            Label(text="Draggable", font=small, k_fg=Key.MUTED),
+            gap=24,
+        ),
+        HBox(
+            Label(text="Input", font=small, k_fg=Key.TEXT),
+            Label(text="Keyboard focus", font=small, k_fg=Key.MUTED),
+            gap=24,
+        ),
+        cell_inset=7,
+        row_flexes=[0, 0, 0, 0],
+        column_flexes=[1, 1],
     )
 
     collapsible = Collapsible(
         trigger=button("Toggle collapsible details", lambda: collapsible.toggle()),
-        content=Panel(Label(
-            text="Collapsible content is laid out when opened.", font=small,
-            inset=8, k_fg=Key.MUTED, k_bg=Key.PANEL,
-        ), k_bg=Key.PANEL),
+        content=Panel(
+            Label(
+                text="Collapsible content is laid out when opened.",
+                font=small,
+                inset=8,
+                k_fg=Key.MUTED,
+                k_bg=Key.PANEL,
+            ),
+            k_bg=Key.PANEL,
+        ),
         gap=5,
     )
 
     circle = CircleButton(
-        r=23, text="C", font=font, k_bg_colour=Key.SURFACE,
-        k_bg_hovered=Key.SURFACE_HOVER, k_fg_colour=Key.ACCENT,
-        k_border_colour=Key.BORDER, border_w=2,
+        r=23,
+        text="C",
+        font=font,
+        k_bg_colour=Key.SURFACE,
+        k_bg_hovered=Key.SURFACE_HOVER,
+        k_fg_colour=Key.ACCENT,
+        k_border_colour=Key.BORDER,
+        border_w=2,
         on_click=lambda: status.set_text("CircleButton clicked."),
     )
     hold = PressAndHoldButton(
-        r=23, text="H", font=font, hold_duration_secs=1.2,
-        k_bg_colour=Key.SURFACE, k_bg_hovered=Key.SURFACE_HOVER,
-        k_fg_colour=Key.TEXT, k_fg_arc=Key.ACCENT, k_border_colour=Key.BORDER,
-        border_w=3, on_click=lambda: status.set_text("PressAndHoldButton completed."),
+        r=23,
+        text="H",
+        font=font,
+        hold_duration_secs=1.2,
+        k_bg_colour=Key.SURFACE,
+        k_bg_hovered=Key.SURFACE_HOVER,
+        k_fg_colour=Key.TEXT,
+        k_fg_arc=Key.ACCENT,
+        k_border_colour=Key.BORDER,
+        border_w=3,
+        on_click=lambda: status.set_text("PressAndHoldButton completed."),
     )
 
     left_column = VBox(
         Label(text="James components", font=title, k_fg=Key.TEXT),
-        Label(text="A visual test bench for the built-in elements", font=small, k_fg=Key.MUTED),
+        Label(
+            text="A visual test bench for the built-in elements",
+            font=small,
+            k_fg=Key.MUTED,
+        ),
         Divider(k_fg=Key.BORDER, thickness=1),
         Label(text="Interactive controls", font=font, k_fg=Key.ACCENT),
-        HBox(button("RectButton", lambda: status.set_text("RectButton clicked.")), circle, hold, gap=10),
-        HBox(Label(text="Slider", font=small, k_fg=Key.TEXT), value,
-             Slider(flex=1, groove_thickness=5, knob_size=18,
-                    k_groove_base=Key.SURFACE, k_groove_hovered=Key.SURFACE_HOVER,
-                    k_groove_active=Key.ACCENT, k_knob_base=Key.TEXT,
-                    k_knob_hovered=Key.ACCENT, k_knob_active=Key.ACCENT,
-                    value_getter=lambda p: p, on_updated=set_level, initial_position=0.5), gap=10),
+        HBox(
+            button("RectButton", lambda: status.set_text("RectButton clicked.")),
+            circle,
+            hold,
+            gap=10,
+        ),
+        HBox(
+            Label(text="Slider", font=small, k_fg=Key.TEXT),
+            SBox(value, forced_width=50, h_align=HAlign.LEFT),
+            Slider(
+                flex=1,
+                groove_thickness=5,
+                knob_size=18,
+                k_groove_base=Key.SURFACE,
+                k_groove_hovered=Key.SURFACE_HOVER,
+                k_groove_active=Key.ACCENT,
+                k_knob_base=Key.TEXT,
+                k_knob_hovered=Key.ACCENT,
+                k_knob_active=Key.ACCENT,
+                value_getter=lambda p: p,
+                on_updated=set_level,
+                initial_position=0.5,
+            ),
+            gap=10,
+        ),
         input_box,
         collapsible,
         Divider(k_fg=Key.BORDER, thickness=1),
@@ -157,8 +246,11 @@ def main() -> None:
     # Keep the panel as the layer root so its child receives the window bounds.
     showcase = Panel(
         left_column,
-        horiz_padding=20, vert_padding=18, k_bg=Key.PANEL,
-        k_border=Key.BORDER, border_w=1,
+        horiz_padding=20,
+        vert_padding=18,
+        k_bg=Key.PANEL,
+        k_border=Key.BORDER,
+        border_w=1,
     )
     gui = GUI(showcase)
 

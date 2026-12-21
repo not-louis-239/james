@@ -37,5 +37,9 @@ HITBOX_COLOUR_2 = (255, 255, 0)
 HITBOX_W = 1
 
 
+# rendering constants
+LOW_ALPHA = 128
+
+
 # Maximum catch-up updates to perform per frame
 MAX_UPDATES_PER_FRAME = 16
