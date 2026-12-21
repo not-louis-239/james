@@ -16,6 +16,8 @@
 
 import pygame as pg
 
+from typing import Sequence
+
 from james._internals.constants import (
     HITBOX_COLOUR_0,
     HITBOX_COLOUR_1,
@@ -52,7 +54,7 @@ type TableCellContents = Element | Cell
 class Table[K](Element[K]):
     def __init__(
             self,
-            rows: list[list[TableCellContents]],
+            rows: list[Sequence[TableCellContents]],
             *,
             flex: float = 0,
             shrink: float = 0,
