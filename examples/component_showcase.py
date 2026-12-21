@@ -60,7 +60,7 @@ def main() -> None:
     small = pg.font.SysFont("Helvetica", 15)
     title = pg.font.SysFont("Helvetica", 28, bold=True)
 
-    status = Label(text="Ready — click controls, type in the input, scroll the list.", font=small, k_fg=Key.MUTED)
+    status = Label(text="Ready - click controls, type in the input, scroll the list.", font=small, k_fg=Key.MUTED)
     value = Label(text="50%", font=font, k_fg=Key.ACCENT)
 
     def set_level(position: float) -> None:
@@ -109,7 +109,7 @@ def main() -> None:
     )
 
     collapsible = Collapsible(
-        trigger=button("Toggle collapsible details", lambda: None),
+        trigger=button("Toggle collapsible details", lambda: collapsible.toggle()),
         content=Panel(Label(
             text="Collapsible content is laid out when opened.", font=small,
             inset=8, k_fg=Key.MUTED, k_bg=Key.PANEL,

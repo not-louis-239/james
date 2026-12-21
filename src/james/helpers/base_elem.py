@@ -57,6 +57,8 @@ class Element[K](ABC):
 
         self.pressed: bool = False
         self.hovered: bool = False
+
+        # TODO: eventually we actually have to handle this properly
         self.disabled: bool = False  # am I supposed to block user input?
 
         # `interactive` is only applicable for containers.
@@ -65,12 +67,6 @@ class Element[K](ABC):
         self.interactive = interactive
 
         self.hover_tooltip = hover_tooltip
-
-        # Classes inheriting from `Element` should define their own
-        # specialised drawing state rather than storing arbitrary renderer
-        # attributes on the base Element.
-        # Custom renderers receive the concrete Element or inherited instance,
-        # so they can access any attributes defined by that element directly.
 
     def flex_for(self, axis: Axis) -> float:
         """Return this element's flex weight along an arrangement axis."""

@@ -110,9 +110,9 @@ class InputBox[K](Element[K]):
         self.k_border_pressed  = k_border_pressed if k_border_pressed is not None else k_border_colour
         self.k_border_active = k_border_active if k_border_active is not None else self.k_border_pressed
 
+        self.k_sentinel = k_sentinel if k_sentinel is not None else self.k_fg_colour
         self.k_cursor = k_cursor
         self.k_bg_selection = k_bg_selection
-        self.k_sentinel = k_sentinel if k_sentinel is not None else self.k_fg_colour
 
         self.cursor_flash_time = 0
         self.cursor_pos = 0
@@ -449,6 +449,9 @@ class InputBox[K](Element[K]):
 
         # Select all
         if (mods & _COMMAND_KEY) and event.key == pg.K_a:
+            # Attempting to select all when there is no text should do nothing.
+            if not self.text:
+                return False
             self.select_all()
 
         # Copy text
@@ -568,11 +571,17 @@ class InputBox[K](Element[K]):
         text_left = self.rect.x + self.inset
 
         # Draw selection highlight
-        if self.selection_anchor is not None and self.k_bg_selection is not None:
+        if self.selection_anchor is not None:
+            # Use a low-alpha version of the cursor colour as a default if the selection colour is not present.
+            if self.k_bg_selection is not None:
+                selection_colour = theme[self.k_bg_selection]
+            else:
+                selection_colour = (*theme[self.k_cursor][:3], 128)
+
             left, right = min(self.selection_anchor, self.cursor_pos), max(self.selection_anchor, self.cursor_pos)
             select_left = text_left + max(0, self.font.size(self.text[:left])[0] - self.scroll_offset)
             select_right = text_left + min(text_max_width, self.font.size(self.text[:right])[0] - self.scroll_offset)
-            draw_translucent_rect(surface, theme[self.k_bg_selection], (select_left, text_top, select_right - select_left, self.font.get_height()))
+            draw_translucent_rect(surface, selection_colour, (select_left, text_top, select_right - select_left, self.font.get_height()))
 
         # Draw text if it is present
         if self.text:

@@ -100,35 +100,60 @@ class GUI:
        return 1 / self.tps
 
     def _set_renderer(self, renderer: DrawFunc | None) -> None:
+        """Set the GUI's native renderer for drawing its elements."""
+
         self.renderer = renderer or _renderer.DEFAULT_RENDERER
 
     def _prepare_work_surface(self, dims: tuple[int, int]) -> None:
         """Prepare a work surface of the correct size for drawing
-        and clear it."""
+        and clear it. It has to be transparent so that transparent
+        or translucent elements will render correctly."""
 
         if self.work_surface.size != dims:
             self.work_surface = pg.Surface(dims, pg.SRCALPHA)
         self.work_surface.fill((0, 0, 0, 0))
 
     def _dispatch_to_target(self, target: Element, event: pg.Event) -> bool:
-        # Walk the hit element's ancestors so containers can handle bubbled events.
-        consumed = False
+        """Attempt to dispatch an event to the target element.
+        If the initial dispatch fails, keep walking up `target`'s ancestors
+        until it reaches the root element or the event is consumed.
+
+        Returns `True` if the event was eventually consumed, or `False`
+        if it wasn't."""
+
         current: Element | None = target
+
         while current is not None:
             if current.handle_event(event):
                 return True
             current = current.parent
-        return consumed
+
+        return False
 
     def _dispatch_pointer_event(
             self, event: pg.Event, pos: tuple[int, int]
         ) -> tuple[bool, Element | None]:
-        # Let lower layers try only when the higher hit path declines the event.
+        """Dispatch a pointer event to the target element.
+
+        Returns:
+            consumed (bool):
+                Whether an element handled the event.
+
+            target (Element | None):
+                The original hit-tested element, or None if no element
+                consumed the event.
+        """
+
         for root in self.layers[::-1]:
             if (target := root.hit_test(pos)) is None:
                 continue
+
             if self._dispatch_to_target(target, event):
+                # (True, target) - The event was consumed, but return `target`
+                # still because that is where the dispatch started.
                 return True, target
+
+        # (False, None) - no element handled the event, and it was not consumed.
         return False, None
 
     @staticmethod
@@ -245,6 +270,9 @@ class GUI:
             self.pressed = new_pressed
 
     def update(self, dt_s: float) -> None:
+        """"Convert variable `dt_s` to fixed timesteps and run them
+        on the GUI. Call this once per game loop iteration."""
+
         self._time_accum += dt_s
         tick_duration = self.tick_duration
         ticks: int = 0
