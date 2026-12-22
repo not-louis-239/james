@@ -132,29 +132,26 @@ def main() -> None:
     scroll_and_bar = HBox(scroll, scrollbar, gap=8, flex=1)
 
     table = Table(
-        HBox(
-            Label(text="Name", font=small, k_fg=Key.ACCENT),
-            Label(text="State", font=small, k_fg=Key.ACCENT),
-            gap=24,
-        ),
-        HBox(
-            Label(text="Button", font=small, k_fg=Key.TEXT),
-            Label(text="Clickable", font=small, k_fg=Key.MUTED),
-            gap=24,
-        ),
-        HBox(
-            Label(text="Slider", font=small, k_fg=Key.TEXT),
-            Label(text="Draggable", font=small, k_fg=Key.MUTED),
-            gap=24,
-        ),
-        HBox(
-            Label(text="Input", font=small, k_fg=Key.TEXT),
-            Label(text="Keyboard focus", font=small, k_fg=Key.MUTED),
-            gap=24,
-        ),
-        cell_inset=7,
-        row_flexes=[0, 0, 0, 0],
-        column_flexes=[1, 1],
+        [
+            [
+                Label(text="Name", font=small, k_fg=Key.ACCENT, flex=1.0),
+                Label(text="State", font=small, k_fg=Key.ACCENT, flex=1.0),
+            ],
+            [
+                Label(text="Input", font=small, k_fg=Key.TEXT, flex=1.0),
+                Label(text="Keyboard focus", font=small, k_fg=Key.MUTED, flex=1.0),
+            ],
+            [
+                Label(text="Button", font=small, k_fg=Key.TEXT, flex=1.0),
+                Label(text="Clickable", font=small, k_fg=Key.MUTED, flex=1.0),
+            ],
+            [
+                Label(text="Slider", font=small, k_fg=Key.TEXT, flex=1.0),
+                Label(text="Draggable", font=small, k_fg=Key.MUTED, flex=1.0),
+            ],
+        ],
+        column_gap=24,
+        row_gap=24
     )
 
     collapsible = Collapsible(
@@ -221,7 +218,8 @@ def main() -> None:
                 knob_size=18,
                 k_groove_base=Key.SURFACE,
                 k_groove_hovered=Key.SURFACE_HOVER,
-                k_groove_active=Key.ACCENT,
+                k_groove_active=Key.SURFACE_ACTIVE,
+                k_groovefill_base=Key.ACCENT,
                 k_knob_base=Key.TEXT,
                 k_knob_hovered=Key.ACCENT,
                 k_knob_active=Key.ACCENT,

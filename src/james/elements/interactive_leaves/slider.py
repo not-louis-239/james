@@ -31,6 +31,9 @@ class Slider[K, T_vg](Element[K]):
             k_groove_base: K,
             k_groove_hovered: K | None = None,
             k_groove_active: K | None = None,
+            k_groovefill_base: K | None = None,
+            k_groovefill_hovered: K | None = None,
+            k_groovefill_active: K | None = None,
             k_knob_base: K,
             k_knob_hovered: K | None = None,
             k_knob_active: K | None = None,
@@ -39,6 +42,7 @@ class Slider[K, T_vg](Element[K]):
             orientation: Axis = Axis.HORIZONTAL,
             style: SliderStyle = SliderStyle.CIRCLE,
             initial_position: float = 0,
+            pivot_position: float = 0,
         ) -> None:
         """
         Notes:
@@ -49,7 +53,13 @@ class Slider[K, T_vg](Element[K]):
                 A callback that is called whenever the Slider's value changes.
             orientation:
                 Refers to the direction along which the knob moves.
+            pivot_position:
+                Draw a filled bar starting from the pivot position and
+                ending at the Slider's active position. Will not take effect
+                if `k_groovefill` is set to None or not provided.
         """
+
+        super().__init__(flex=flex, shrink=shrink, interactive=interactive, hover_tooltip=hover_tooltip)
 
         self.groove_thickness = groove_thickness
         self.knob_size = knob_size
@@ -57,6 +67,10 @@ class Slider[K, T_vg](Element[K]):
         self.k_groove_base = k_groove_base
         self.k_groove_hovered = k_groove_hovered if k_groove_hovered is not None else k_groove_base
         self.k_groove_active = k_groove_active if k_groove_active is not None else k_groove_base
+
+        self.k_groovefill_base = k_groovefill_base
+        self.k_groovefill_hovered = k_groovefill_hovered if k_groovefill_hovered is not None else k_groovefill_base
+        self.k_groovefill_active = k_groovefill_active if k_groovefill_active is not None else k_groovefill_base
 
         self.k_knob_base = k_knob_base
         self.k_knob_hovered = k_knob_hovered if k_knob_hovered is not None else k_knob_base
@@ -71,9 +85,8 @@ class Slider[K, T_vg](Element[K]):
         # Set initial state
         self._armed = False
         self._position = initial_position
+        self.pivot_position = pivot_position
         self.on_updated(self.value_getter(self._position))
-
-        super().__init__(flex=flex, shrink=shrink, interactive=interactive, hover_tooltip=hover_tooltip)
 
     def set_position(self, new_position: float) -> None:
         if not 0 <= new_position <= 1:
@@ -124,6 +137,14 @@ class Slider[K, T_vg](Element[K]):
             self.k_groove_active if self.pressed or self._armed
             else self.k_groove_hovered if self.hovered
             else self.k_groove_base
+        )
+
+    @property
+    def k_groovefill(self) -> K | None:
+        return (
+            self.k_groovefill_active if self.pressed or self._armed
+            else self.k_groovefill_hovered if self.hovered
+            else self.k_groovefill_base
         )
 
     @property
@@ -184,11 +205,8 @@ class Slider[K, T_vg](Element[K]):
 
         return preferred_height, preferred_width
 
-    def draw(self, render_ctx: RenderContext) -> None:
-        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
-            return
-
-        centre = self.rect.center
+    def _get_groove_rect(self) -> pg.Rect:
+        """Get the full rect of the `Slider`'s groove. Returns a `pygame.Rect`."""
 
         if self.orientation == Axis.HORIZONTAL:
             groove_w = self.rect.width
@@ -197,7 +215,41 @@ class Slider[K, T_vg](Element[K]):
             groove_w = self.groove_thickness
             groove_h = self.rect.height
 
-        groove_rect = pg.Rect(centre[0] - groove_w / 2, centre[1] - groove_h / 2, groove_w, groove_h)
+        groove_left = self.rect.center[0] - groove_w / 2
+        groove_top = self.rect.center[1] - groove_h / 2
+
+        return pg.Rect(groove_left, groove_top, groove_w, groove_h)
+
+    def _get_groovefill_rect(self) -> pg.Rect:
+        """Get what is supposed to be the filled part of the
+        `Slider`'s groove. Returns a `pygame.Rect`."""
+
+        left, top, w, h = self._get_groove_rect()
+
+        # This exploits Pygame 2.0+'s behaviour of normalising
+        # rects with negative width or height to extend leftwards or upwards.
+        return pg.Rect(
+            (
+                left,
+                top + h * self.pivot_position,
+                w,
+                h * (self._position - self.pivot_position),
+            )
+            if self.orientation == Axis.VERTICAL else
+            (
+                left + w * self.pivot_position,
+                top,
+                w * (self._position - self.pivot_position),
+                h,
+            )
+        )
+
+    def draw(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
+            return
+
+        groove_rect = self._get_groove_rect()
+        groove_w, groove_h = groove_rect[2], groove_rect[3]
 
         if self.orientation == Axis.HORIZONTAL:
             start = self.rect.left + self.knob_size / 2
@@ -210,14 +262,40 @@ class Slider[K, T_vg](Element[K]):
 
         if self.style == SliderStyle.CIRCLE:
             # Draw groove
-            pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], groove_rect, border_radius=min(groove_w, groove_h) // 2)
+            pg.draw.rect(
+                render_ctx.out_surface,
+                render_ctx.theme[self.k_groove],
+                groove_rect,
+                border_radius=min(groove_w, groove_h) // 2
+            )
+
+            # Draw groove fill
+            if self.k_groovefill is not None:
+                pg.draw.rect(
+                    render_ctx.out_surface,
+                    render_ctx.theme[self.k_groovefill],
+                    self._get_groovefill_rect(),
+                    border_radius=min(groove_w, groove_h) // 2
+                )
 
             # Draw knob
             pg.draw.circle(render_ctx.out_surface, render_ctx.theme[self.k_knob], knob_centre, self.knob_size / 2)
 
         else:
             # Draw groove
-            pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_groove], groove_rect)
+            pg.draw.rect(
+                render_ctx.out_surface,
+                render_ctx.theme[self.k_groove],
+                groove_rect
+            )
+
+            # Draw groove fill
+            if self.k_groovefill is not None:
+                pg.draw.rect(
+                    render_ctx.out_surface,
+                    render_ctx.theme[self.k_groovefill],
+                    self._get_groovefill_rect(),
+                )
 
             # Draw knob
             pg.draw.rect(
