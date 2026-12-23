@@ -123,6 +123,7 @@ def main() -> None:
         k_bg=Key.PANEL,
         k_border=Key.BORDER,
         border_w=1,
+        fade_h=10
     )
     scrollbar = Scrollbar(
         tied_to=scroll,
@@ -155,7 +156,7 @@ def main() -> None:
             ],
         ],
         column_gap=24,
-        row_gap=24
+        row_gap=12
     )
 
     collapsible = Collapsible(

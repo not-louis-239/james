@@ -13,6 +13,8 @@
 # limitations under the License.
 
 
+from typing import Final
+
 import pygame as pg
 
 from james._internals.constants import DUMMY_SURFACE
@@ -39,6 +41,8 @@ class ScrollableDisplay[K](Element[K]):
             min_internal_h: int = 0,
             fill_width: bool = False,
             fill_height: bool = False,
+            fade_w: int = 0,
+            fade_h: int = 0,
         ) -> None:
         """
         fill_width (bool):
@@ -54,7 +58,13 @@ class ScrollableDisplay[K](Element[K]):
         if child is not None:
             child.parent = self
 
+        # Surface to render the content to.
         self.internal_surface = DUMMY_SURFACE
+        # Surface to render the fade mask to.
+        self.fade_mask = DUMMY_SURFACE
+        # Surface to render the content to, with the fade mask applied.
+        self.fade_work_surface = DUMMY_SURFACE
+
         self.physics = ScrollPhysics(disp_topleft=(0, 0), disp_botright=(0, 0))
 
         self.k_bg = k_bg
@@ -65,6 +75,14 @@ class ScrollableDisplay[K](Element[K]):
         self.min_internal_h = min_internal_h
         self.fill_width = fill_width
         self.fill_height = fill_height
+
+        if fade_w < 0:
+            raise ValueError("fade_w must be non-negative")
+        self.fade_w: Final = fade_w
+
+        if fade_h < 0:
+            raise ValueError("fade_h must be non-negative")
+        self.fade_h: Final = fade_h
 
     def jump_to(
         self,
@@ -133,13 +151,47 @@ class ScrollableDisplay[K](Element[K]):
 
         return (content_w, content_h)
 
+    def _refresh_surface_sizes_and_masks(self) -> None:
+        """Resize `self`'s working surfaces as required.
+        Refresh the mask as necessary."""
+
+        required_size = self._calc_internal_size()
+
+        if required_size != self.internal_surface.get_size():
+            self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
+
+        viewport_size = self.rect.size
+        if self.fade_mask is DUMMY_SURFACE or viewport_size != self.fade_mask.get_size():
+            self.fade_mask = pg.Surface(viewport_size, pg.SRCALPHA)
+            self._refresh_mask()
+
+        if self.fade_work_surface is DUMMY_SURFACE or viewport_size != self.fade_work_surface.get_size():
+            self.fade_work_surface = pg.Surface(viewport_size, pg.SRCALPHA)
+
+    def _opacity(self, distance: int, fade: int) -> float:
+        """Calculate the opacity of a single pixel using smoothstep."""
+        if not fade:
+            return 1.0
+        t = min(1.0, distance / fade)
+        return t * t * (3.0 - 2.0 * t)
+
+    def _refresh_mask(self) -> None:
+        """Build a viewport-sized white mask with smooth alpha fades at its edges."""
+        width, height = self.fade_mask.get_size()
+
+        x_alpha = [self._opacity(min(x, width - 1 - x), self.fade_w) for x in range(width)]
+        y_alpha = [self._opacity(min(y, height - 1 - y), self.fade_h) for y in range(height)]
+
+        for y, ay in enumerate(y_alpha):
+            for x, ax in enumerate(x_alpha):
+                self.fade_mask.set_at((x, y), (255, 255, 255, round(255 * ax * ay)))
+
     def _refresh_internal_surface(self, render_ctx: RenderContext) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending
         on what is inside `self`. """
 
-        # Resize the surface if needed
-        if (required_size := self._calc_internal_size()) != self.internal_surface.get_size():
-            self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
+        # Resize the surfaces if needed
+        self._refresh_surface_sizes_and_masks()
 
         # Then redraw the content
         clip_rect = self._get_displayable_rect()
@@ -167,14 +219,35 @@ class ScrollableDisplay[K](Element[K]):
         )
 
     def blit_relevant_surf(self, dest_surface: pg.Surface) -> None:
-        """Blits the relevant portion of `self.internal_surface` to `dest_surface`."""
+        """Blits the relevant portion of `self.internal_surface` to `dest_surface`,
+        accounting for fade."""
+
         displayable_rect = self._get_displayable_rect()
-        dest_surface.blit(
-            self.internal_surface, (
-                self.rect.x,
-                self.rect.y
-            ), area=displayable_rect
+
+        if not self.fade_w and not self.fade_h:
+            dest_surface.blit(
+                self.internal_surface, (
+                    self.rect.x,
+                    self.rect.y
+                ), area=displayable_rect
+            )
+            return
+
+        self.fade_work_surface.fill((0, 0, 0, 0))
+
+        self.fade_work_surface.blit(
+            self.internal_surface,
+            (0, 0),
+            area=displayable_rect,
         )
+
+        self.fade_work_surface.blit(
+            self.fade_mask,
+            (0, 0),
+            special_flags=pg.BLEND_RGBA_MULT,
+        )
+
+        dest_surface.blit(self.fade_work_surface, self.rect.topleft)
 
     def update(self, dt_s: float) -> None:
         self.update_physics_bounds()
