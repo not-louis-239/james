@@ -1,11 +1,11 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 import pygame as pg
 
 from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.enums import Axis, SliderStyle
-from james.helpers.utils import clamp, lerp
+from james.helpers.utils import clamp, get_text_surf, lerp
 
 
 _ENDS = (0.0, 1.0)
@@ -50,6 +50,10 @@ class Slider[K, T_vg](Element[K]):
             marker_positions: list[float] | None = None,
             marker_thickness: int = 2,
             marker_length: int = 5,
+            labels: Mapping[float, str] | None = None,
+            k_labels: K | None = None,
+            label_font: pg.Font | None = None,
+            label_offset: tuple[int, int] = (0, 10),
         ) -> None:
         """
         Notes:
@@ -71,6 +75,15 @@ class Slider[K, T_vg](Element[K]):
             marker_length:
                 The markers extend this many pixels perpendicular to `self`'s
                 orientation from the edge of the groove, not from the centre.
+            labels:
+                Text keyed by relative position along the slider.
+            label_font:
+                Font used for labels. Required when labels are supplied.
+            k_labels:
+                Label colour key. Defaults to the knob's base colour.
+            label_offset:
+                Pixel offset from the groove's bottom edge (horizontal) or
+                right edge (vertical). Labels are centred along the groove.
         """
 
         super().__init__(flex=flex, shrink=shrink, interactive=interactive, hover_tooltip=hover_tooltip)
@@ -111,6 +124,14 @@ class Slider[K, T_vg](Element[K]):
                 self.marker_positions = [pivot_position]
             else:
                 self.marker_positions = []
+
+        # Label configuration
+        self.labels = labels if labels is not None else {}
+        if self.labels and label_font is None:
+            raise ValueError("label_font is required when labels are supplied")
+        self.k_labels = k_labels if k_labels is not None else k_knob_base
+        self.label_font = label_font
+        self.label_offset = label_offset
 
         # Set initial state
         self._armed = False
@@ -226,26 +247,46 @@ class Slider[K, T_vg](Element[K]):
 
     def preferred_size(self) -> tuple[int, int]:
         if self.orientation == Axis.HORIZONTAL:
-            preferred_height = max(self.groove_thickness, self.knob_size)
             preferred_width = self.knob_size
+            preferred_height = max(self.groove_thickness, self.knob_size)
         else:
             preferred_height = self.knob_size
             preferred_width = max(self.groove_thickness, self.knob_size)
 
-        return preferred_height, preferred_width
+        label_space = self._label_space()
+        if self.orientation == Axis.HORIZONTAL:
+            preferred_height += label_space
+        else:
+            preferred_width += label_space
+        return preferred_width, preferred_height
+
+    def _label_space(self) -> int:
+        """Cross-axis space needed beyond the groove for labels."""
+        if not self.labels or self.label_font is None:
+            return 0
+        if self.orientation == Axis.HORIZONTAL:
+            return max(0, self.label_offset[1]) + self.label_font.get_height()
+        return max(0, self.label_offset[0]) + max(
+            self.label_font.size(label)[0] for label in self.labels.values()
+        )
 
     def _get_groove_rect(self) -> pg.Rect:
         """Get the full rect of the `Slider`'s groove. Returns a `pygame.Rect`."""
 
         if self.orientation == Axis.HORIZONTAL:
-            groove_w = self.rect.width
+            groove_w = self.rect.width - (self.groove_thickness if self.style == SliderStyle.CIRCLE else 0)
             groove_h = self.groove_thickness
         else:
             groove_w = self.groove_thickness
-            groove_h = self.rect.height
+            groove_h = self.rect.height - (self.groove_thickness if self.style == SliderStyle.CIRCLE else 0)
 
+        label_space = self._label_space()
         groove_left = self.rect.center[0] - groove_w / 2
         groove_top = self.rect.center[1] - groove_h / 2
+        if self.orientation == Axis.HORIZONTAL:
+            groove_top -= label_space / 2
+        else:
+            groove_left -= label_space / 2
 
         return pg.Rect(groove_left, groove_top, groove_w, groove_h)
 
@@ -273,6 +314,26 @@ class Slider[K, T_vg](Element[K]):
             )
         )
 
+    def get_centre_position(self, pos: float) -> float:
+        """Return the x-position, if `self.orientation == Axis.HORIZONTAL`,
+        or the y-position,  if `self.orientation == Axis.VERTICAL` at a
+        certain `pos` on the groove, in `[0..1]`."""
+
+        if self.orientation == Axis.HORIZONTAL:
+            centre_position = lerp(
+                self.rect.left + self.knob_size / 2,
+                self.rect.right - self.knob_size / 2,
+                pos,
+            )
+        else:
+            centre_position = lerp(
+                self.rect.top + self.knob_size / 2,
+                self.rect.bottom - self.knob_size / 2,
+                pos,
+            )
+
+        return centre_position
+
     def get_marker_line_positions(self) -> tuple[tuple[tuple[float, float], tuple[float, float]], ...]:
         if not self.marker_positions:
             return ()
@@ -281,22 +342,13 @@ class Slider[K, T_vg](Element[K]):
         groove_rect = self._get_groove_rect()
 
         for pos in self.marker_positions:
+            centre_position = self.get_centre_position(pos)
             if self.orientation == Axis.HORIZONTAL:
-                centre_position = lerp(
-                    self.rect.left + self.knob_size / 2,
-                    self.rect.right - self.knob_size / 2,
-                    pos,
-                )
                 positions.append((
                     (centre_position, groove_rect.top - self.marker_length),
                     (centre_position, groove_rect.bottom + self.marker_length),
                 ))
             else:
-                centre_position = lerp(
-                    self.rect.top + self.knob_size / 2,
-                    self.rect.bottom - self.knob_size / 2,
-                    pos,
-                )
                 positions.append((
                     (groove_rect.left - self.marker_length, centre_position),
                     (groove_rect.right + self.marker_length, centre_position),
@@ -318,13 +370,12 @@ class Slider[K, T_vg](Element[K]):
             knob_centre = groove_rect.centerx, lerp(start, end, self._position)
 
         # Draw markers
-        # -2 offset because Pygame has some weird offset or something for `line`
         for start, end in self.get_marker_line_positions():
             pg.draw.line(
                 render_ctx.out_surface,
                 render_ctx.theme[self.k_marker],
-                (start[0] - 2, start[1]),
-                (end[0] - 2, end[1]),
+                (start[0], start[1]),
+                (end[0], end[1]),
                 self.marker_thickness,
             )
 
@@ -376,6 +427,20 @@ class Slider[K, T_vg](Element[K]):
                     self.knob_size,
                 )
             )
+
+        # Draw labels after the groove and knob.
+        if self.label_font is not None:
+            for value, label in self.labels.items():
+                text = get_text_surf(self.label_font, label, render_ctx.theme[self.k_labels])
+                position = self.get_centre_position(value)
+                dx, dy = self.label_offset
+                if self.orientation == Axis.HORIZONTAL:
+                    rect = text.get_rect(midtop=(round(position + dx), groove_rect.bottom + dy))
+                    rect.x = max(self.rect.left, min(rect.x, self.rect.right - rect.width))
+                else:
+                    rect = text.get_rect(midleft=(groove_rect.right + dx, round(position + dy)))
+                    rect.y = max(self.rect.top, min(rect.y, self.rect.bottom - rect.height))
+                render_ctx.out_surface.blit(text, rect)
 
     def draw(self, render_ctx: RenderContext) -> None:
         if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):

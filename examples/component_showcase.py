@@ -214,7 +214,7 @@ def main() -> None:
             gap=10,
         ),
         HBox(
-            Label(text="Slider", font=small, k_fg=Key.TEXT),
+            SBox(Label(text="Slider", font=small, k_fg=Key.TEXT)),
             SBox(value, forced_width=100, h_align=HAlign.LEFT),
             Slider(
                 flex=1,
@@ -230,11 +230,18 @@ def main() -> None:
                 value_getter=lambda p: p,
                 on_updated=set_level,
                 initial_position=0.5,
+                labels={0: "0%", 0.25: "25%", 0.5: "50%", 0.75: "75%", 1: "100%"},
+                label_font=small,
+                k_labels=Key.MUTED,
+                marker_positions=[0, 0.25, 0.5, 0.75, 1],
+                marker_length=4,
+                k_marker=Key.BORDER,
+                label_offset=(0, 8),
             ),
             gap=10,
         ),
         HBox(
-            Label(text="Signed Slider", font=small, k_fg=Key.TEXT),
+            SBox(Label(text="Signed Slider", font=small, k_fg=Key.TEXT)),
             SBox(signed_value, forced_width=100, h_align=HAlign.LEFT),
             Slider(
                 flex=1,
@@ -253,7 +260,11 @@ def main() -> None:
                 pivot_position=0.5,
                 marker_thickness=4,
                 marker_length=12,
-                k_marker=Key.SURFACE_ACTIVE
+                k_marker=Key.SURFACE_ACTIVE,
+                labels={0: "−100%", 0.5: "0", 1: "+100%"},
+                label_font=small,
+                k_labels=Key.MUTED,
+                label_offset=(0, 10),
             ),
             gap=10,
         ),
