@@ -17,7 +17,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
-type Colour = tuple[int, int, int] | tuple[int, int, int, int]
+
+type RGBColour = tuple[int, int, int]
+type AColour = tuple[int, int, int, int]
+type Colour = RGBColour | AColour
 type IntCoord2 = tuple[int, int]  # e.g. (width, height)
 
 

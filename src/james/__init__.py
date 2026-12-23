@@ -33,6 +33,7 @@ from james.elements.interactive_leaves.input_box import (
 from james.elements.interactive_leaves.press_and_hold_button import PressAndHoldButton
 from james.elements.interactive_leaves.scrollbar import Scrollbar
 from james.elements.interactive_leaves.slider import Slider
+from james.elements.interactive_leaves.switch import Switch
 from james.elements.static_leaves.divider import Divider
 from james.elements.static_leaves.label import Label
 from james.elements.static_leaves.spacer import Spacer
@@ -68,6 +69,7 @@ __all__ = [
     "Slider",
     "Spacer",
     "SupportsGetItemColour",
+    "Switch",
     "Table",
     "TextAlign",
     "VAlign",

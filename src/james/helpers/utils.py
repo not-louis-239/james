@@ -21,7 +21,7 @@ import pygame as pg
 
 from james._internals.constants import DUMMY_BLACK
 from james.helpers.base_elem import Element
-from james.helpers.custom_types import Colour, IntCoord2
+from james.helpers.custom_types import Colour, IntCoord2, RGBColour
 
 
 @dataclass(kw_only=True)
@@ -215,3 +215,43 @@ def contains_element(container: Element, target: Element) -> bool:
 def lerp(a: float, b: float, t: float) -> float:
     """Linearly interpolate between two values."""
     return a + (b - a) * t
+
+
+def smoothstep(a: float, b: float, t: float) -> float:
+    """Smoothstep between two values. Usually appears more smooth than `lerp()`."""
+    t = clamp(t, 0, 1)
+    weight = t * t * (3 - 2 * t)
+    return a + (b - a) * weight
+
+
+@overload
+def lerp_colours(c1: RGBColour, c2: RGBColour, t: float) -> RGBColour: ...
+@overload
+def lerp_colours(c1: Colour, c2: Colour, t: float) -> Colour: ...
+def lerp_colours(c1: Colour, c2: Colour, t: float) -> Colour:
+    # If they're both RGB colours, don't introduce alpha channel.
+    if len(c1) == len(c2) == 3:
+        return (
+            int(lerp(c1[0], c2[0], t)),
+            int(lerp(c1[1], c2[1], t)),
+            int(lerp(c1[2], c2[2], t)),
+        )
+
+    # Normalise RGB colours to RGBA then lerp the alpha channel as well.
+    c1 = (c1[0], c1[1], c1[2], (c1[3] if len(c1) > 3 else 255))
+    c2 = (c2[0], c2[1], c2[2], (c2[3] if len(c2) > 3 else 255))
+
+    return (
+        int(lerp(c1[0], c2[0], t)),
+        int(lerp(c1[1], c2[1], t)),
+        int(lerp(c1[2], c2[2], t)),
+        int(lerp(c1[3], c2[3], t)),
+    )
+
+
+def smoothstep_colours(c1: Colour, c2: Colour, t: float) -> Colour:
+    """Smoothstep between two colours."""
+    weight = smoothstep(0, 1, t)
+
+    # Use lerp because `weight` is already smoothstepped
+    return lerp_colours(c1, c2, weight)
