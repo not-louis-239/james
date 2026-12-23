@@ -16,7 +16,6 @@
 from typing import Final
 
 import pygame as pg
-import time
 
 from james._internals.constants import DUMMY_SURFACE
 from james.ctx import RenderContext
@@ -178,8 +177,6 @@ class ScrollableDisplay[K](Element[K]):
 
     def _refresh_mask(self) -> None:
         """Build a viewport-sized white mask with smooth alpha fades at its edges."""
-        t_i = time.perf_counter()
-
         self.fade_mask.fill((255, 255, 255, 255))
 
         width, height = self.fade_mask.get_size()
@@ -216,9 +213,6 @@ class ScrollableDisplay[K](Element[K]):
                 self.fade_mask.set_at((width - 1 - x, y), colour)
                 self.fade_mask.set_at((x, height - 1 - y), colour)
                 self.fade_mask.set_at((width - 1 - x, height - 1 - y), colour)
-
-        t_f = time.perf_counter()
-        print(f"ScrollableDisplay._refresh_mask() completed in {1000 * (t_f - t_i):,.4f} ms")
 
     def _refresh_internal_surface(self, render_ctx: RenderContext) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending

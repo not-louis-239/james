@@ -14,9 +14,9 @@
 
 
 
-import pygame as pg
+from collections.abc import Sequence
 
-from typing import Sequence
+import pygame as pg
 
 from james._internals.constants import (
     HITBOX_COLOUR_0,

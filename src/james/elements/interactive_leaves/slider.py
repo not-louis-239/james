@@ -7,7 +7,6 @@ from james.helpers.base_elem import Element
 from james.helpers.enums import Axis, SliderStyle
 from james.helpers.utils import clamp, get_text_surf, lerp
 
-
 _ENDS = (0.0, 1.0)
 
 
