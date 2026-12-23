@@ -16,6 +16,7 @@
 from typing import Final
 
 import pygame as pg
+import time
 
 from james._internals.constants import DUMMY_SURFACE
 from james.ctx import RenderContext
@@ -157,7 +158,7 @@ class ScrollableDisplay[K](Element[K]):
 
         required_size = self._calc_internal_size()
 
-        if required_size != self.internal_surface.get_size():
+        if self.internal_surface is DUMMY_SURFACE or required_size != self.internal_surface.get_size():
             self.internal_surface = pg.Surface(required_size, pg.SRCALPHA)
 
         viewport_size = self.rect.size
@@ -177,14 +178,47 @@ class ScrollableDisplay[K](Element[K]):
 
     def _refresh_mask(self) -> None:
         """Build a viewport-sized white mask with smooth alpha fades at its edges."""
+        t_i = time.perf_counter()
+
+        self.fade_mask.fill((255, 255, 255, 255))
+
         width, height = self.fade_mask.get_size()
 
-        x_alpha = [self._opacity(min(x, width - 1 - x), self.fade_w) for x in range(width)]
-        y_alpha = [self._opacity(min(y, height - 1 - y), self.fade_h) for y in range(height)]
+        x_count = min(self.fade_w, (width + 1) // 2)
+        y_count = min(self.fade_h, (height + 1) // 2)
 
+        x_alpha = [self._opacity(x, self.fade_w) for x in range(x_count)]
+        y_alpha = [self._opacity(y, self.fade_h) for y in range(y_count)]
+
+        # Horizontal edge fades.
+        for x, ax in enumerate(x_alpha):
+            alpha = round(255 * ax)
+            colour = (255, 255, 255, alpha)
+
+            self.fade_mask.fill(colour, (x, y_count, 1, height - 2 * y_count))
+            self.fade_mask.fill(colour, (width - 1 - x, y_count, 1, height - 2 * y_count))
+
+        # Vertical edge fades.
+        for y, ay in enumerate(y_alpha):
+            alpha = round(255 * ay)
+            colour = (255, 255, 255, alpha)
+
+            self.fade_mask.fill(colour, (x_count, y, width - 2 * x_count, 1))
+            self.fade_mask.fill(colour, (x_count, height - 1 - y, width - 2 * x_count, 1))
+
+        # Corner fades, combining horizontal and vertical opacity.
         for y, ay in enumerate(y_alpha):
             for x, ax in enumerate(x_alpha):
-                self.fade_mask.set_at((x, y), (255, 255, 255, round(255 * ax * ay)))
+                alpha = round(255 * ax * ay)
+                colour = (255, 255, 255, alpha)
+
+                self.fade_mask.set_at((x, y), colour)
+                self.fade_mask.set_at((width - 1 - x, y), colour)
+                self.fade_mask.set_at((x, height - 1 - y), colour)
+                self.fade_mask.set_at((width - 1 - x, height - 1 - y), colour)
+
+        t_f = time.perf_counter()
+        print(f"ScrollableDisplay._refresh_mask() completed in {1000 * (t_f - t_i):,.4f} ms")
 
     def _refresh_internal_surface(self, render_ctx: RenderContext) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending
