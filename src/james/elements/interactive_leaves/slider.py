@@ -8,6 +8,9 @@ from james.helpers.enums import Axis, SliderStyle
 from james.helpers.utils import clamp, lerp
 
 
+_ENDS = (0.0, 1.0)
+
+
 class Slider[K, T_vg](Element[K]):
     """A UI slider whose knob stays within the slider's bounds.
 
@@ -43,6 +46,10 @@ class Slider[K, T_vg](Element[K]):
             style: SliderStyle = SliderStyle.CIRCLE,
             initial_position: float = 0,
             pivot_position: float = 0,
+            k_marker: K | None = None,
+            marker_positions: list[float] | None = None,
+            marker_thickness: int = 2,
+            marker_length: int = 5,
         ) -> None:
         """
         Notes:
@@ -57,6 +64,13 @@ class Slider[K, T_vg](Element[K]):
                 Draw a filled bar starting from the pivot position and
                 ending at the Slider's active position. Will not take effect
                 if `k_groovefill` is set to None or not provided.
+            marker_positions:
+                List of relative positions to show markers for. If not provided,
+                defaults to no markers if the `pivot_position` is 0 or 1,
+                or the pivot position as the only marker.
+            marker_length:
+                The markers extend this many pixels perpendicular to `self`'s
+                orientation from the edge of the groove, not from the centre.
         """
 
         super().__init__(flex=flex, shrink=shrink, interactive=interactive, hover_tooltip=hover_tooltip)
@@ -81,11 +95,26 @@ class Slider[K, T_vg](Element[K]):
 
         self.orientation = orientation
         self.style = style
+        self.pivot_position = pivot_position
+
+        # Marker settings
+        self.k_marker = k_marker if k_marker is not None else self.k_groove_base
+        self.marker_thickness = marker_thickness
+        self.marker_length = marker_length
+
+        if marker_positions is not None:
+            self.marker_positions: list[float] = marker_positions
+        else:
+            # Default: if the pivot position is not at the end, set that
+            # as the marker position
+            if pivot_position not in _ENDS:
+                self.marker_positions = [pivot_position]
+            else:
+                self.marker_positions = []
 
         # Set initial state
         self._armed = False
         self._position = initial_position
-        self.pivot_position = pivot_position
         self.on_updated(self.value_getter(self._position))
 
     def set_position(self, new_position: float) -> None:
@@ -244,10 +273,38 @@ class Slider[K, T_vg](Element[K]):
             )
         )
 
-    def draw(self, render_ctx: RenderContext) -> None:
-        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
-            return
+    def get_marker_line_positions(self) -> tuple[tuple[tuple[float, float], tuple[float, float]], ...]:
+        if not self.marker_positions:
+            return ()
 
+        positions: list[tuple[tuple[float, float], tuple[float, float]]] = []
+        groove_rect = self._get_groove_rect()
+
+        for pos in self.marker_positions:
+            if self.orientation == Axis.HORIZONTAL:
+                centre_position = lerp(
+                    self.rect.left + self.knob_size / 2,
+                    self.rect.right - self.knob_size / 2,
+                    pos,
+                )
+                positions.append((
+                    (centre_position, groove_rect.top - self.marker_length),
+                    (centre_position, groove_rect.bottom + self.marker_length),
+                ))
+            else:
+                centre_position = lerp(
+                    self.rect.top + self.knob_size / 2,
+                    self.rect.bottom - self.knob_size / 2,
+                    pos,
+                )
+                positions.append((
+                    (groove_rect.left - self.marker_length, centre_position),
+                    (groove_rect.right + self.marker_length, centre_position),
+                ))
+
+        return tuple(positions)
+
+    def draw_primitive(self, render_ctx: RenderContext) -> None:
         groove_rect = self._get_groove_rect()
         groove_w, groove_h = groove_rect[2], groove_rect[3]
 
@@ -259,6 +316,17 @@ class Slider[K, T_vg](Element[K]):
             start = self.rect.top + self.knob_size / 2
             end = self.rect.bottom - self.knob_size / 2
             knob_centre = groove_rect.centerx, lerp(start, end, self._position)
+
+        # Draw markers
+        # -2 offset because Pygame has some weird offset or something for `line`
+        for start, end in self.get_marker_line_positions():
+            pg.draw.line(
+                render_ctx.out_surface,
+                render_ctx.theme[self.k_marker],
+                (start[0] - 2, start[1]),
+                (end[0] - 2, end[1]),
+                self.marker_thickness,
+            )
 
         if self.style == SliderStyle.CIRCLE:
             # Draw groove
@@ -308,3 +376,9 @@ class Slider[K, T_vg](Element[K]):
                     self.knob_size,
                 )
             )
+
+    def draw(self, render_ctx: RenderContext) -> None:
+        if not self.visible or not render_ctx.clip_rect.colliderect(self.rect):
+            return
+
+        self.draw_primitive(render_ctx)

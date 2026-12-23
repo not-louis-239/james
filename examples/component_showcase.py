@@ -72,10 +72,14 @@ def main() -> None:
         font=small,
         k_fg=Key.MUTED,
     )
-    value = Label(text="50%", font=font, k_fg=Key.ACCENT)
+    value = Label(font=font, k_fg=Key.ACCENT)
+    signed_value = Label(font=font, k_fg=Key.ACCENT)
 
     def set_level(position: float) -> None:
         value.set_text(f"{position:.0%}")
+
+    def set_signed_level(position: float) -> None:
+        signed_value.set_text(f"{position:+.0%}")
 
     def button(text: str, callback) -> RectButton:
         return RectButton(
@@ -211,7 +215,7 @@ def main() -> None:
         ),
         HBox(
             Label(text="Slider", font=small, k_fg=Key.TEXT),
-            SBox(value, forced_width=50, h_align=HAlign.LEFT),
+            SBox(value, forced_width=100, h_align=HAlign.LEFT),
             Slider(
                 flex=1,
                 groove_thickness=5,
@@ -226,6 +230,30 @@ def main() -> None:
                 value_getter=lambda p: p,
                 on_updated=set_level,
                 initial_position=0.5,
+            ),
+            gap=10,
+        ),
+        HBox(
+            Label(text="Signed Slider", font=small, k_fg=Key.TEXT),
+            SBox(signed_value, forced_width=100, h_align=HAlign.LEFT),
+            Slider(
+                flex=1,
+                groove_thickness=5,
+                knob_size=18,
+                k_groove_base=Key.SURFACE,
+                k_groove_hovered=Key.SURFACE_HOVER,
+                k_groove_active=Key.SURFACE_ACTIVE,
+                k_groovefill_base=Key.ACCENT,
+                k_knob_base=Key.TEXT,
+                k_knob_hovered=Key.ACCENT,
+                k_knob_active=Key.ACCENT,
+                value_getter=lambda p: p * 2 - 1,
+                on_updated=set_signed_level,
+                initial_position=0.5,
+                pivot_position=0.5,
+                marker_thickness=4,
+                marker_length=12,
+                k_marker=Key.SURFACE_ACTIVE
             ),
             gap=10,
         ),
