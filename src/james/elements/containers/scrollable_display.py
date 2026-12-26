@@ -282,6 +282,9 @@ class ScrollableDisplay[K](Element[K]):
         self.physics.update(dt_s=dt_s)
 
     def handle_event(self, event: pg.Event) -> bool:
+        if self.disabled:
+            return False
+
         if event.type != pg.MOUSEWHEEL:
             return False
 
