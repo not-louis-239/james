@@ -15,6 +15,8 @@
 
 import pygame as pg
 
+from james.helpers.utils import clamp
+
 
 class ScrollPhysics:
     # Class-level constants so that if anyone needs to adjust them
@@ -30,6 +32,14 @@ class ScrollPhysics:
         self.disp_topleft: pg.Vector2 = pg.Vector2(disp_topleft)
         self.disp_botright: pg.Vector2 = pg.Vector2(disp_botright)
         self.vel: pg.Vector2 = pg.Vector2(0, 0)
+
+    def clamp_displacement_to_bounds(self) -> None:
+        """Utility method to manually clamp displacement."""
+
+        min_x, min_y = self.disp_topleft
+        max_x, max_y = self.disp_botright
+        self.disp.x = clamp(self.disp.x, min_x, max_x)
+        self.disp.y = clamp(self.disp.y, min_y, max_y)
 
     def handle_scroll(self, event: pg.event.Event) -> None:
         if event.type == pg.MOUSEWHEEL:
