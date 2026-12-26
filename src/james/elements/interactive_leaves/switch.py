@@ -1,16 +1,15 @@
 from collections.abc import Callable
-from typing import Callable
 
 import pygame as pg
 from pygame import Rect
 
-from james.helpers.utils import clamp, smoothstep_colours, smoothstep
 from james.ctx.render import RenderContext
+from james.elements.interactive_leaves.button import Button
 from james.helpers.base_elem import Element
-from james.elements.interactive_leaves.button import _Button
+from james.helpers.utils import clamp, smoothstep, smoothstep_colours
 
 
-class Switch[K](_Button[K]):
+class Switch[K](Button[K]):
     """A switch whose thumb moves horizontally, from the left when the switch is inactive,
     to the right when the switch is active. The thumb can be pressed to toggle the switch's state."""
 

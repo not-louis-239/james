@@ -25,7 +25,9 @@ from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.utils import get_text_surf, resize_to_fit
 
 
-class _Button[K](Element[K]):
+class Button[K](Element[K]):
+    """Abstract button class with click behaviour and an optional `on_click` callback."""
+
     def __init__(
             self, *, flex: float = 0, shrink: float = 0.0,
             text: str = "", font: pg.font.Font | None = None, inset: int = 0,
@@ -145,7 +147,7 @@ class _Button[K](Element[K]):
         )
 
 
-class RectButton[K](_Button):
+class RectButton[K](Button):
     def preferred_size(self) -> tuple[int, int]:
         return self.fixed_size or self._get_text_size_with_inset()
 
@@ -185,7 +187,7 @@ class RectButton[K](_Button):
         self.draw_default_border(render_ctx.out_surface, render_ctx.theme)
 
 
-class CircleButton[K](_Button):
+class CircleButton[K](Button):
     def __init__(
             self, *, r: int, flex: float = 0, shrink: float = 0.0,
             text: str = "", font: pg.font.Font | None = None, inset: int = 0,

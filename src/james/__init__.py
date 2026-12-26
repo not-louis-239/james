@@ -25,7 +25,7 @@ from james.elements.containers.group import Group
 from james.elements.containers.panel import Panel
 from james.elements.containers.scrollable_display import ScrollableDisplay
 from james.elements.containers.table import Cell, Table
-from james.elements.interactive_leaves.button import CircleButton, RectButton
+from james.elements.interactive_leaves.button import Button, CircleButton, RectButton
 from james.elements.interactive_leaves.input_box import (
     InputBox,
     set_cursor_flash_interval,
@@ -48,6 +48,7 @@ __all__ = [
     "NO_TOOLTIP",
     "AmbientMessage",
     "Axis",
+    "Button",
     "Cell",
     "CircleButton",
     "Collapsible",
