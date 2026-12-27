@@ -75,6 +75,7 @@ class GUI:
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
             highdpi: bool | None = None,
+            window: pg.Window | None = None,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
@@ -87,6 +88,10 @@ class GUI:
 
         self.tps = tps
         self.highdpi = _default_highdpi if highdpi is None else highdpi
+        if self.highdpi and window is None:
+            raise ValueError("A window is required when highdpi is enabled.")
+        self.window = window
+
         self.layers = list(layers)
 
         self.hovered: Element | None = None
@@ -109,8 +114,10 @@ class GUI:
         if not self.highdpi:
             return pos
 
-        window_w, window_h = pg.display.get_window_size()
-        surface = pg.display.get_surface()
+        assert self.window is not None
+
+        window_w, window_h = self.window.size
+        surface = self.window.get_surface()
         if surface is None or window_w <= 0 or window_h <= 0:
             return pos
 
