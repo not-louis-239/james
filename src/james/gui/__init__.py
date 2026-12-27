@@ -13,6 +13,6 @@
 # limitations under the License.
 
 
-from james.gui.gui_cls import GUI
+from james.gui.gui_cls import GUI, set_gui_highdpi
 
-__all__ = ["GUI"]
+__all__ = ["GUI", "set_gui_highdpi"]

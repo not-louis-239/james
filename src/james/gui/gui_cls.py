@@ -31,6 +31,14 @@ from james.helpers.custom_types import SupportsGetItemColour
 # With `NO_TOOLTIP` an element suppresses any tooltips provided by its parents.
 NO_TOOLTIP = False
 
+_default_highdpi = False
+
+
+def set_gui_highdpi(enabled: bool = False) -> None:
+    """Set the high-DPI default used by subsequently created ``GUI`` instances."""
+    global _default_highdpi
+    _default_highdpi = enabled
+
 
 def _propagate_update(elem: Element, dt_s: float) -> None:
     """Call `elem.update(dt_s) and spread the update call recursively
@@ -66,7 +74,7 @@ class GUI:
             *layers: Element,
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
-            highdpi: bool = False,
+            highdpi: bool | None = None,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
@@ -78,7 +86,7 @@ class GUI:
             raise ValueError("tps must be greater than 0")
 
         self.tps = tps
-        self.highdpi = highdpi
+        self.highdpi = _default_highdpi if highdpi is None else highdpi
         self.layers = list(layers)
 
         self.hovered: Element | None = None
