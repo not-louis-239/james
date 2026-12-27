@@ -31,13 +31,20 @@ from james.helpers.custom_types import SupportsGetItemColour
 # With `NO_TOOLTIP` an element suppresses any tooltips provided by its parents.
 NO_TOOLTIP = False
 
-_default_highdpi = False
+_default_highdpi: bool = False
+_default_window: pg.Window | None = None
 
 
 def set_gui_highdpi(enabled: bool = False) -> None:
     """Set the high-DPI default used by subsequently created ``GUI`` instances."""
     global _default_highdpi
     _default_highdpi = enabled
+
+
+def set_window(window: pg.Window) -> None:
+    """Set the window that will be used by subsequently created ``GUI`` instances."""
+    global _default_window
+    _default_window = window
 
 
 def _propagate_update(elem: Element, dt_s: float) -> None:
@@ -87,10 +94,11 @@ class GUI:
             raise ValueError("tps must be greater than 0")
 
         self.tps = tps
-        self.highdpi = _default_highdpi if highdpi is None else highdpi
-        if self.highdpi and window is None:
+        self.highdpi = highdpi if highdpi is not None else _default_highdpi
+
+        self.window = window if window is not None else _default_window
+        if self.highdpi and self.window is None:
             raise ValueError("A window is required when highdpi is enabled.")
-        self.window = window
 
         self.layers = list(layers)
 
