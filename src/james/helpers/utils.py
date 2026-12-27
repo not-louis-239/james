@@ -15,6 +15,7 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+from math import ceil
 from typing import overload
 
 import pygame as pg
@@ -22,6 +23,7 @@ import pygame as pg
 from james._internals.constants import DUMMY_BLACK
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import Colour, IntCoord2, RGBColour
+from james.helpers.enums import TextAlign
 
 
 @dataclass(kw_only=True)
@@ -73,6 +75,58 @@ def crop_text_to_fit(text: str, font: pg.font.Font, maxwidth: int) -> str:
         known_good += char
 
     return known_good
+
+
+def get_multiline_text_size(
+        text: str, font: pg.font.Font, inset: int = 0,
+        line_spacing: float = 1.0
+    ) -> tuple[int, int]:
+    """Return the size of multiline text, including its inset."""
+    lines = text.split("\n")
+    text_w = max(font.size(line)[0] for line in lines)
+    text_h = font.get_height() + (len(lines) - 1) * font.get_height() * line_spacing
+    return text_w + 2 * inset, ceil(text_h) + 2 * inset
+
+
+def draw_multiline_text(
+        surface: pg.Surface, text: str, font: pg.font.Font, colour: Colour,
+        rect: pg.Rect, inset: int = 0, text_align: TextAlign = TextAlign.LEFT,
+        line_spacing: float = 1.0
+    ) -> None:
+    """Draw multiline text within a rectangle using label alignment rules."""
+    lines = text.split("\n")
+    content_width = max(0, rect.width - 2 * inset)
+    line_height = font.get_height() * line_spacing
+    x_left = rect.x + inset
+    y_top = rect.y + inset
+
+    for index, line in enumerate(lines):
+        cropped_line = crop_text_to_fit(line, font, content_width)
+        if not cropped_line:
+            continue
+
+        if text_align is TextAlign.JUSTIFY and index < len(lines) - 1 and cropped_line == line:
+            words = line.split()
+            word_widths = [font.size(word)[0] for word in words]
+            if len(words) > 1:
+                extra_width = max(0, content_width - sum(word_widths))
+                gap, remainder = divmod(extra_width, len(words) - 1)
+                x = x_left
+                for word_index, (word, word_width) in enumerate(zip(words, word_widths)):
+                    surface.blit(get_text_surf(font, word, colour), (x, y_top + round(index * line_height)))
+                    x += word_width
+                    if word_index < len(words) - 1:
+                        x += gap + int(word_index < remainder)
+                continue
+
+        text_surf = get_text_surf(font, cropped_line, colour)
+        if text_align is TextAlign.CENTRE:
+            x = x_left + (content_width - text_surf.get_width()) // 2
+        elif text_align is TextAlign.RIGHT:
+            x = x_left + content_width - text_surf.get_width()
+        else:
+            x = x_left
+        surface.blit(text_surf, (x, y_top + round(index * line_height)))
 
 
 def _tokenise(text: str) -> list[str]:

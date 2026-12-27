@@ -15,7 +15,6 @@
 
 from __future__ import annotations
 
-from math import ceil
 from typing import Final
 
 import pygame as pg
@@ -24,7 +23,7 @@ from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
 from james.helpers.enums import TextAlign
-from james.helpers.utils import crop_text_to_fit, get_text_surf
+from james.helpers.utils import draw_multiline_text, get_multiline_text_size
 
 
 class Label[K](Element[K]):
@@ -68,12 +67,7 @@ class Label[K](Element[K]):
         return self._cached_line_height
 
     def _calculate_preferred_size(self) -> tuple[int, int]:
-        lines = self._text.split("\n")
-        text_w = max(self.font.size(line)[0] for line in lines)
-        text_h = ceil(
-            self.font.get_height() + (len(lines) - 1) * self._calculate_line_height()
-        )
-        return (text_w + 2 * self.inset, text_h + 2 * self.inset)
+        return get_multiline_text_size(self._text, self.font, self.inset, self.line_spacing)
 
     def preferred_size(self) -> tuple[int, int]:
         if self._cached_preferred_size is None:
@@ -90,46 +84,10 @@ class Label[K](Element[K]):
             pg.draw.rect(surface, theme[self.k_bg], self.rect)
 
         # Text
-        lines = self._text.split("\n")
-        content_width = max(0, self.rect.width - 2 * self.inset)
-        line_height = self._calculate_line_height()
-        x_left = self.rect.x + self.inset
-        y_top = self.rect.y + self.inset
-
-        for index, line in enumerate(lines):
-            cropped_line = crop_text_to_fit(line, self.font, content_width)
-            if not cropped_line:
-                continue
-
-            if (
-                self.text_align is TextAlign.JUSTIFY
-                and index < len(lines) - 1
-                and cropped_line == line
-            ):
-                words = line.split()
-                word_widths = [self.font.size(word)[0] for word in words]
-                if len(words) > 1:
-                    extra_width = max(0, content_width - sum(word_widths))
-                    gap, remainder = divmod(extra_width, len(words) - 1)
-                    x = x_left
-                    for word_index, (word, word_width) in enumerate(
-                        zip(words, word_widths)
-                    ):
-                        word_surf = get_text_surf(self.font, word, theme[self.k_fg])
-                        surface.blit(word_surf, (x, y_top + round(index * line_height)))
-                        x += word_width
-                        if word_index < len(words) - 1:
-                            x += gap + int(word_index < remainder)
-                    continue
-
-            text_surf = get_text_surf(self.font, cropped_line, theme[self.k_fg])
-            if self.text_align is TextAlign.CENTRE:
-                x = x_left + (content_width - text_surf.get_width()) // 2
-            elif self.text_align is TextAlign.RIGHT:
-                x = x_left + content_width - text_surf.get_width()
-            else:
-                x = x_left
-            surface.blit(text_surf, (x, y_top + round(index * line_height)))
+        draw_multiline_text(
+            surface, self._text, self.font, theme[self.k_fg], self.rect,
+            self.inset, self.text_align, self.line_spacing,
+        )
 
     def draw_default_border(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         if self.border_w and self.k_border is not None:

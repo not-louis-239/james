@@ -22,7 +22,13 @@ from james._internals.img_cache import img_cache
 from james.ctx import RenderContext
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import SupportsGetItemColour
-from james.helpers.utils import get_text_surf, resize_to_fit
+from james.helpers.enums import TextAlign
+from james.helpers.utils import (
+    draw_multiline_text,
+    get_multiline_text_size,
+    get_text_surf,
+    resize_to_fit,
+)
 
 
 class Button[K](Element[K]):
@@ -120,7 +126,7 @@ class Button[K](Element[K]):
             return (0, 0)
 
         text_size = self.font.size(self.text)
-        return text_size[0] + self.inset * 2, text_size[1] + self.inset * 2
+        return text_size[0] + 2 * self.inset, text_size[1] + 2 * self.inset
 
     @property
     def k_bg(self) -> K | None:
@@ -148,8 +154,44 @@ class Button[K](Element[K]):
 
 
 class RectButton[K](Button):
+    def __init__(
+            self, *, flex: float = 0, shrink: float = 0.0,
+            text: str = "", font: pg.font.Font | None = None, inset: int = 0,
+            fixed_size: tuple[int, int] | None = None, img_path: Path | None = None,
+            img_inset: int = 0,
+            k_bg_colour: K | None = None,
+            k_bg_hovered: K | None = None,
+            k_bg_pressed: K | None = None,
+            k_fg_colour: K,
+            k_fg_hovered: K | None = None,
+            k_fg_pressed: K | None = None,
+            k_border_colour: K | None = None,
+            k_border_hovered: K | None = None,
+            k_border_pressed: K | None = None,
+            border_w: int = 0,
+            hover_tooltip: Element | None = None,
+            on_click: Callable[[], None] | None = None,
+            text_align: TextAlign = TextAlign.LEFT,
+            line_spacing: float = 1.0
+        ) -> None:
+        super().__init__(
+            flex=flex, shrink=shrink, text=text, font=font, inset=inset,
+            fixed_size=fixed_size, img_path=img_path, img_inset=img_inset,
+            k_bg_colour=k_bg_colour, k_bg_hovered=k_bg_hovered, k_bg_pressed=k_bg_pressed,
+            k_fg_colour=k_fg_colour, k_fg_hovered=k_fg_hovered, k_fg_pressed=k_fg_pressed,
+            k_border_colour=k_border_colour, k_border_hovered=k_border_hovered,
+            k_border_pressed=k_border_pressed, border_w=border_w, hover_tooltip=hover_tooltip,
+            on_click=on_click,
+        )
+        self.text_align = text_align
+        self.line_spacing = line_spacing
+
     def preferred_size(self) -> tuple[int, int]:
-        return self.fixed_size or self._get_text_size_with_inset()
+        if self.fixed_size is not None:
+            return self.fixed_size
+        if self.font is None:
+            return (0, 0)
+        return get_multiline_text_size(self.text, self.font, self.inset, self.line_spacing)
 
     def layout(self, rect: pg.Rect) -> None:
         self.assign_rect(rect)
@@ -171,8 +213,10 @@ class RectButton[K](Button):
 
         # Draw text
         if self.k_fg is not None and self.font is not None:
-            text_surface = get_text_surf(self.font, self.text, theme[self.k_fg])
-            surface.blit(text_surface, text_surface.get_rect(center=self.rect.center))
+            draw_multiline_text(
+                surface, self.text, self.font, theme[self.k_fg], self.rect,
+                self.inset, self.text_align, self.line_spacing,
+            )
 
     def draw_default_border(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
         """Draws a default border style using `self.border_w` and `self.k_border_colour` if set."""
