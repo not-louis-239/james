@@ -66,15 +66,19 @@ class GUI:
             *layers: Element,
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
+            highdpi: bool = False,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
-        `tps` (ticks per second) controls how many updates to perform per second."""
+        `tps` (ticks per second) controls how many updates to perform per second.
+        Set `highdpi=True` to map window-space pointer coordinates to display
+        surface pixels."""
 
         if tps <= 0:
             raise ValueError("tps must be greater than 0")
 
         self.tps = tps
+        self.highdpi = highdpi
         self.layers = list(layers)
 
         self.hovered: Element | None = None
@@ -91,6 +95,22 @@ class GUI:
 
         self.tooltip_margin = hover_tooltip_margin
         self.work_surface: pg.Surface = DUMMY_SURFACE
+
+    def _surface_pos(self, pos: tuple[int, int]) -> tuple[int, int]:
+        """Map window-space pointer coordinates to display-surface pixels."""
+        if not self.highdpi:
+            return pos
+
+        window_w, window_h = pg.display.get_window_size()
+        surface = pg.display.get_surface()
+        if surface is None or window_w <= 0 or window_h <= 0:
+            return pos
+
+        surface_w, surface_h = surface.get_size()
+        return (
+            round(pos[0] * surface_w / window_w),
+            round(pos[1] * surface_h / window_h),
+        )
 
     @property
     def tick_duration(self) -> float:
@@ -183,6 +203,9 @@ class GUI:
         if event.type in pointer_events:
             # Prefer the event's position so queued events use their own coordinates.
             pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
+            if self.highdpi:
+                pos = self._surface_pos(pos)
+                event = pg.event.Event(event.type, {**event.dict, "pos": pos})
 
             if event.type == pg.MOUSEBUTTONDOWN:
                 previous_focus = self.focused
@@ -234,7 +257,7 @@ class GUI:
     def _run_tick(self, dt_s: float) -> None:
         """Run a single fixed-timestep tick on the GUI."""
 
-        new_hovered = self.hit_test(pg.mouse.get_pos())
+        new_hovered = self.hit_test(self._surface_pos(pg.mouse.get_pos()))
 
         for layer in self.layers:
             _propagate_update(layer, dt_s)
@@ -314,7 +337,7 @@ class GUI:
             # Prefer bottom-right, but if there isn't enough space,
             # switch between bottom<->top or right<->left.
 
-            mx, my = pg.mouse.get_pos()
+            mx, my = self._surface_pos(pg.mouse.get_pos())
             tooltip = _get_tooltip(self.hovered)
             if not tooltip:
                 return  # no tooltip to show
@@ -337,3 +360,4 @@ class GUI:
             self._prepare_work_surface(surface.size)
             tooltip.draw(ctx)
             surface.blit(self.work_surface, (0, 0))
+
