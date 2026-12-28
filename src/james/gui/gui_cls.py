@@ -110,6 +110,7 @@ class GUI:
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
             ctx: JamesContext | None = None,
+            auto_clip: bool = True,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
@@ -147,6 +148,16 @@ class GUI:
 
         self.tooltip_margin = hover_tooltip_margin
         self.work_surface: pg.Surface = DUMMY_SURFACE
+
+        # This prevents a lot of wasteful James invocations
+        # that draw mostly empty space.
+        self.auto_clip = auto_clip
+        self.clip_rect: pg.Rect | None = None
+
+    def invalidate_clip_rect(self) -> None:
+        """Tell the GUI that the clip rect needs re-evaluating.
+        Do this manually when the size of your root changes."""
+        self.clip_rect = None
 
     def _surface_pos(self, pos: tuple[int, int]) -> tuple[int, int]:
         """Map window-space pointer coordinates to display-surface pixels."""
@@ -373,14 +384,35 @@ class GUI:
         ctx = RenderContext(
             out_surface=self.work_surface,
             theme=theme,
-            clip_rect=self.work_surface.get_rect()
+            clip_rect=self.clip_rect if self.clip_rect is not None else self.work_surface.get_rect()
         )
 
         # Draw each root to the surface.
+        clip_rects: list[pg.Rect] = []
+
         for root in self.layers:
             self._prepare_work_surface(surface.size)
+
             root.draw(ctx)
-            surface.blit(self.work_surface, (0, 0))
+            if self.clip_rect is None and self.auto_clip:
+                clip_rects.append(self.work_surface.get_bounding_rect())
+
+            surface.blit(
+                self.work_surface,
+                self.clip_rect.topleft if self.clip_rect is not None else (0, 0),
+                self.clip_rect
+            )
+
+        if self.clip_rect is None and self.auto_clip:
+            clip = clip_rects[0].unionall(clip_rects[1:]) if clip_rects else pg.Rect()
+
+            # HACK: We check to see if it's not an empty rect
+            # because sometimes there can be bugs that cause the rect to be empty.
+            # It's probably not the best fix for now but whatever, it works.
+            if clip != pg.Rect(0, 0, 0, 0):
+                self.clip_rect = clip
+        elif not self.auto_clip:
+            self.clip_rect = surface.get_rect()
 
         # Draw the hover tooltip.
         if self.hovered and self.hovered is not None:
