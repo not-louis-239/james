@@ -37,7 +37,7 @@ from james.elements.interactive_leaves.switch import Switch
 from james.elements.static_leaves.divider import Divider
 from james.elements.static_leaves.label import Label
 from james.elements.static_leaves.spacer import Spacer
-from james.gui.gui_cls import GUI, NO_TOOLTIP, set_gui_highdpi, set_window
+from james.gui.gui_cls import GUI, NO_TOOLTIP, JamesContext, set_context_parameters
 from james.helpers.base_elem import Element
 from james.helpers.custom_types import Colour, SupportsGetItemColour
 from james.helpers.enums import Axis, HAlign, TextAlign, VAlign
@@ -59,6 +59,7 @@ __all__ = [
     "HAlign",
     "HBox",
     "InputBox",
+    "JamesContext",
     "Label",
     "Panel",
     "PressAndHoldButton",
@@ -76,7 +77,6 @@ __all__ = [
     "VAlign",
     "VBox",
     "get_text_surf",
+    "set_context_parameters",
     "set_cursor_flash_interval",
-    "set_gui_highdpi",
-    "set_window",
 ]

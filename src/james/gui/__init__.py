@@ -13,6 +13,6 @@
 # limitations under the License.
 
 
-from james.gui.gui_cls import GUI, set_gui_highdpi, set_window
+from james.gui.gui_cls import GUI, JamesContext, set_context_parameters
 
-__all__ = ["GUI", "set_gui_highdpi", "set_window"]
+__all__ = ["GUI", "JamesContext", "set_context_parameters"]

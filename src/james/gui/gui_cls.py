@@ -13,6 +13,8 @@
 # limitations under the License.
 
 
+from dataclasses import dataclass
+
 import pygame as pg
 
 from james._internals.constants import (
@@ -31,24 +33,50 @@ from james.helpers.custom_types import SupportsGetItemColour
 # With `NO_TOOLTIP` an element suppresses any tooltips provided by its parents.
 NO_TOOLTIP = False
 
-_default_highdpi: bool = False
-_default_window: pg.Window | None = None
+
+@dataclass(kw_only=True)
+class JamesContext:
+    """Context for rendering James GUI elements. Sets default behaviour
+    for ``GUI`` instances. Do not confuse this with ``RenderContext``,
+    which describes rendering parameters for individual elements."""
+
+    window: pg.Window | None = None
+    dpi_ratio: float | None = None
+    highdpi: bool = False
+
+    @property
+    def drawable_size(self) -> tuple[int, int] | None:
+        if self.window is None:
+            return None
+
+        if not self.highdpi:
+            return self.window.size
+
+        if self.dpi_ratio is None:
+            raise ValueError("DPI ratio is not set. Set it using `set_context_parameters`.")
+
+        wn_size = self.window.size
+
+        return (
+            int(wn_size[0] * self.dpi_ratio),
+            int(wn_size[1] * self.dpi_ratio),
+        )
 
 
-def set_gui_highdpi(enabled: bool = False) -> None:
-    """Set the high-DPI default used by subsequently created ``GUI`` instances."""
-    global _default_highdpi
-    _default_highdpi = enabled
+_jctx = JamesContext()
 
-
-def set_window(window: pg.Window) -> None:
-    """Set the window that will be used by subsequently created ``GUI`` instances."""
-    global _default_window
-    _default_window = window
+def set_context_parameters(*, window: pg.Window | None = None, dpi_ratio: float | None = None, highdpi: bool = False) -> None:
+    """Set the global context that ``GUI``s use for rendering.
+    It is recommended to run this function at the beginning of your program
+    if you need to set a window, set DPI, set internal rendering size, etc.
+    and also every time your window size changes."""
+    _jctx.window = window
+    _jctx.dpi_ratio = dpi_ratio
+    _jctx.highdpi = highdpi
 
 
 def _propagate_update(elem: Element, dt_s: float) -> None:
-    """Call `elem.update(dt_s) and spread the update call recursively
+    """Call `elem.update(dt_s)` and spread the update call recursively
     to all of `elem`'s descendants."""
 
     elem.update(dt_s)
@@ -81,24 +109,27 @@ class GUI:
             *layers: Element,
             hover_tooltip_margin: int = HOVER_TOOLTIP_MARGIN,
             tps: float = 60.0,
-            highdpi: bool | None = None,
-            window: pg.Window | None = None,
+            ctx: JamesContext | None = None,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
         `tps` (ticks per second) controls how many updates to perform per second.
-        Set `highdpi=True` to map window-space pointer coordinates to display
-        surface pixels."""
+
+        Optionally includes a context. With no context specified, a ``GUI``
+        will use the default global context."""
 
         if tps <= 0:
             raise ValueError("tps must be greater than 0")
 
         self.tps = tps
-        self.highdpi = highdpi if highdpi is not None else _default_highdpi
 
-        self.window = window if window is not None else _default_window
-        if self.highdpi and self.window is None:
-            raise ValueError("A window is required when highdpi is enabled.")
+        self.jctx = ctx if ctx is not None else _jctx
+
+        if self.jctx.highdpi:
+            if self.jctx.window is None:
+                raise ValueError("High-DPI contexts require a window.")
+            if self.jctx.dpi_ratio is None:
+                raise ValueError("High-DPI contexts require a valid DPI ratio.")
 
         self.layers = list(layers)
 
@@ -119,17 +150,14 @@ class GUI:
 
     def _surface_pos(self, pos: tuple[int, int]) -> tuple[int, int]:
         """Map window-space pointer coordinates to display-surface pixels."""
-        if not self.highdpi:
+        if not self.jctx.highdpi:
             return pos
 
-        assert self.window is not None
+        assert self.jctx.window is not None
+        window_w, window_h = self.jctx.window.size
 
-        window_w, window_h = self.window.size
-        surface = self.window.get_surface()
-        if surface is None or window_w <= 0 or window_h <= 0:
-            return pos
-
-        surface_w, surface_h = surface.get_size()
+        assert self.jctx.drawable_size is not None
+        surface_w, surface_h = self.jctx.drawable_size
         return (
             round(pos[0] * surface_w / window_w),
             round(pos[1] * surface_h / window_h),
@@ -226,7 +254,7 @@ class GUI:
         if event.type in pointer_events:
             # Prefer the event's position so queued events use their own coordinates.
             pos = event.pos if hasattr(event, "pos") else pg.mouse.get_pos()
-            if self.highdpi:
+            if self.jctx.highdpi:
                 pos = self._surface_pos(pos)
                 event = pg.event.Event(event.type, {**event.dict, "pos": pos})
 
@@ -383,4 +411,3 @@ class GUI:
             self._prepare_work_surface(surface.size)
             tooltip.draw(ctx)
             surface.blit(self.work_surface, (0, 0))
-
