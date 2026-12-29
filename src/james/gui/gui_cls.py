@@ -111,7 +111,7 @@ class GUI:
             tps: float = 60.0,
             ctx: JamesContext | None = None,
             auto_clip: bool = True,
-            use_work_surface: bool = True,
+            use_work_surface: bool = False,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
@@ -120,12 +120,11 @@ class GUI:
         Optionally includes a context. With no context specified, a ``GUI``
         will use the default global context.
 
-        If `use_work_surface` is disabled, then auto-clip is irrelevant as the ``GUI``
-        will attempt to draw the GUI to the output surface directly. This may improve
-        performance by avoiding a blit, but may cause visual artefacts for alpha
-        elements. This only disables the work surface for the main UI, a separate
-        work surface will still be used for tooltips as James expects that these
-        are usually small and thus relatively cheap to render and blit."""
+        Disabling `use_work_surface` makes auto-clipping irrelevant, as the GUI
+        draws directly to the output surface. This avoids a blit and may improve
+        performance, but can cause artefacts with alpha elements. Only the main
+        UI is affected; tooltips retain their own work surface, as they are
+        typically small and inexpensive to render and blit."""
 
         if tps <= 0:
             raise ValueError("tps must be greater than 0")
