@@ -111,13 +111,21 @@ class GUI:
             tps: float = 60.0,
             ctx: JamesContext | None = None,
             auto_clip: bool = True,
+            use_work_surface: bool = True,
         ):
         """Create a graphical user interface for managing updates, drawing and input.
         Each layer in `layers` is treated as its own separate root element.
         `tps` (ticks per second) controls how many updates to perform per second.
 
         Optionally includes a context. With no context specified, a ``GUI``
-        will use the default global context."""
+        will use the default global context.
+
+        If `use_work_surface` is disabled, then auto-clip is irrelevant as the ``GUI``
+        will attempt to draw the GUI to the output surface directly. This may improve
+        performance by avoiding a blit, but may cause visual artefacts for alpha
+        elements. This only disables the work surface for the main UI, a separate
+        work surface will still be used for tooltips as James expects that these
+        are usually small and thus relatively cheap to render and blit."""
 
         if tps <= 0:
             raise ValueError("tps must be greater than 0")
@@ -147,12 +155,19 @@ class GUI:
         self._time_accum = 0.0
 
         self.tooltip_margin = hover_tooltip_margin
-        self.work_surface: pg.Surface = DUMMY_SURFACE
+
+        # The main work surface for drawing the GUI
+        self._work_surface: pg.Surface = DUMMY_SURFACE
+
+        # Tooltip work surface for drawing the tooltips
+        # so we don't have to juggle one surface for both the GUI and tooltips.
+        self._tooltip_work_surface: pg.Surface = DUMMY_SURFACE
 
         # This prevents a lot of wasteful James invocations
         # that draw mostly empty space.
         self.auto_clip = auto_clip
         self.clip_rect: pg.Rect | None = None
+        self.use_work_surface = use_work_surface
 
     def invalidate_clip_rect(self) -> None:
         """Tell the GUI that the clip rect needs re-evaluating.
@@ -180,13 +195,18 @@ class GUI:
        return 1 / self.tps
 
     def _prepare_work_surface(self, dims: tuple[int, int]) -> None:
-        """Prepare a work surface of the correct size for drawing
-        and clear it. It has to be transparent so that transparent
-        or translucent elements will render correctly."""
+        """Clear work surface and refresh dimensions if they are incorrect."""
 
-        if self.work_surface.size != dims:
-            self.work_surface = pg.Surface(dims, pg.SRCALPHA)
-        self.work_surface.fill((0, 0, 0, 0))
+        if self._work_surface.size != dims:
+            self._work_surface = pg.Surface(dims, pg.SRCALPHA)
+        self._work_surface.fill((0, 0, 0, 0))
+
+    def _prepare_tooltip_work_surface(self, dims: tuple[int, int]) -> None:
+        """Clear tooltip work surface and refresh dimensions if they are incorrect."""
+
+        if self._tooltip_work_surface.size != dims:
+            self._tooltip_work_surface = pg.Surface(dims, pg.SRCALPHA)
+        self._tooltip_work_surface.fill((0, 0, 0, 0))
 
     def _dispatch_to_target(self, target: Element, event: pg.Event) -> bool:
         """Attempt to dispatch an event to the target element.
@@ -381,38 +401,48 @@ class GUI:
                 root.layout(rect)
 
     def draw(self, surface: pg.Surface, theme: SupportsGetItemColour) -> None:
-        ctx = RenderContext(
-            out_surface=self.work_surface,
-            theme=theme,
-            clip_rect=self.clip_rect if self.clip_rect is not None else self.work_surface.get_rect()
-        )
-
-        # Draw each root to the surface.
-        clip_rects: list[pg.Rect] = []
-
-        for root in self.layers:
-            self._prepare_work_surface(surface.size)
-
-            root.draw(ctx)
-            if self.clip_rect is None and self.auto_clip:
-                clip_rects.append(self.work_surface.get_bounding_rect())
-
-            surface.blit(
-                self.work_surface,
-                self.clip_rect.topleft if self.clip_rect is not None else (0, 0),
-                self.clip_rect
+        if self.use_work_surface:
+            ctx = RenderContext(
+                out_surface=self._work_surface,
+                theme=theme,
+                clip_rect=self.clip_rect if self.clip_rect is not None else self._work_surface.get_rect()
             )
 
-        if self.clip_rect is None and self.auto_clip:
-            clip = clip_rects[0].unionall(clip_rects[1:]) if clip_rects else pg.Rect()
+            # Draw each root to the surface.
+            clip_rects: list[pg.Rect] = []
 
-            # HACK: We check to see if it's not an empty rect
-            # because sometimes there can be bugs that cause the rect to be empty.
-            # It's probably not the best fix for now but whatever, it works.
-            if clip != pg.Rect(0, 0, 0, 0):
-                self.clip_rect = clip
-        elif not self.auto_clip:
-            self.clip_rect = surface.get_rect()
+            for root in self.layers:
+                self._prepare_work_surface(surface.size)
+
+                root.draw(ctx)
+                if self.clip_rect is None and self.auto_clip:
+                    clip_rects.append(self._work_surface.get_bounding_rect())
+
+                surface.blit(
+                    self._work_surface,
+                    self.clip_rect.topleft if self.clip_rect is not None else (0, 0),
+                    self.clip_rect
+                )
+
+            if self.clip_rect is None and self.auto_clip:
+                clip = clip_rects[0].unionall(clip_rects[1:]) if clip_rects else pg.Rect()
+
+                # HACK: We check to see if it's not an empty rect
+                # because sometimes there can be bugs that cause the rect to be empty.
+                # It's probably not the best fix for now but whatever, it works.
+                if clip != pg.Rect(0, 0, 0, 0):
+                    self.clip_rect = clip
+            elif not self.auto_clip:
+                self.clip_rect = surface.get_rect()
+        else:
+            ctx = RenderContext(
+                out_surface=surface,
+                theme=theme,
+                clip_rect=surface.get_rect()
+            )
+
+            for root in self.layers:
+                root.draw(ctx)
 
         # Draw the hover tooltip.
         if self.hovered and self.hovered is not None:
@@ -438,8 +468,14 @@ class GUI:
                 tooltip_rect.top = my - tooltip_rect.height - self.tooltip_margin
                 tooltip_rect.bottom = my - self.tooltip_margin
 
+            tooltip_ctx = RenderContext(
+                out_surface=self._tooltip_work_surface,
+                theme=theme,
+                clip_rect=tooltip_rect,
+            )
+
             # Draw label
             tooltip.layout(tooltip_rect)
-            self._prepare_work_surface(surface.size)
-            tooltip.draw(ctx)
-            surface.blit(self.work_surface, (0, 0))
+            self._prepare_tooltip_work_surface(surface.size)
+            tooltip.draw(tooltip_ctx)
+            surface.blit(self._tooltip_work_surface, tooltip_rect.topleft, tooltip_rect)
