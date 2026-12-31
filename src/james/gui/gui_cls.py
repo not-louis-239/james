@@ -178,7 +178,10 @@ class GUI:
         if not self.jctx.highdpi:
             return pos
 
+        # FIX THIS: Why do I get AssertionError here when
+        # `__init__()` should catch this?
         assert self.jctx.window is not None
+
         window_w, window_h = self.jctx.window.size
 
         assert self.jctx.drawable_size is not None

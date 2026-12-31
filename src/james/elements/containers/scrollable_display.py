@@ -43,12 +43,31 @@ class ScrollableDisplay[K](Element[K]):
             fill_height: bool = False,
             fade_w: int = 0,
             fade_h: int = 0,
+            auto_refresh: bool = True,
+            use_work_surface: bool = False,
         ) -> None:
         """
+        Notes:
+
         fill_width (bool):
             Forces the child's minimum width to the same width as the `ScrollableDisplay`'s viewport.
         fill_height (bool):
             Forces the child's minimum height to the same height as the `ScrollableDisplay`'s viewport.
+
+        When auto-refresh is suppressed, the ScrollableDisplay won't refresh its internal surface
+        every frame. You can still force-refresh by calling `refresh_internal_surface` manually.
+
+        This can improve performance if no objects in the ScrollableDisplay are expected to change
+        appearance over time on their own (such as if you're displaying a text log), but if such
+        objects exist, their visual state will not be reflected until you force-refresh.
+
+        use_work_surface (bool):
+            When false, draws the child directly to the output surface through a subsurface.
+            This may improve performance but may cause artefacts for components with alpha.
+
+            Additional changes when `use_work_surface` is disabled:
+              - Fade is not supported.
+              - `auto_refresh` is irrelevant.
         """
 
         super().__init__(flex=flex, shrink=shrink, interactive=True, hover_tooltip=hover_tooltip)
@@ -75,6 +94,8 @@ class ScrollableDisplay[K](Element[K]):
         self.min_internal_h = min_internal_h
         self.fill_width = fill_width
         self.fill_height = fill_height
+        self.auto_refresh = auto_refresh
+        self.use_work_surface = use_work_surface
 
         if fade_w < 0:
             raise ValueError("fade_w must be non-negative")
@@ -214,7 +235,7 @@ class ScrollableDisplay[K](Element[K]):
                 self.fade_mask.set_at((x, height - 1 - y), colour)
                 self.fade_mask.set_at((width - 1 - x, height - 1 - y), colour)
 
-    def _refresh_internal_surface(self, render_ctx: RenderContext) -> None:
+    def refresh_internal_surface(self, theme: SupportsGetItemColour) -> None:
         """Redraws `self`'s internal surface. Could be expensive depending
         on what is inside `self`. """
 
@@ -227,7 +248,7 @@ class ScrollableDisplay[K](Element[K]):
 
         redraw_ctx = RenderContext(
             out_surface=self.internal_surface,
-            theme=render_ctx.theme,
+            theme=theme,
             clip_rect=clip_rect
         )
 
@@ -312,7 +333,40 @@ class ScrollableDisplay[K](Element[K]):
     def draw_primitive(self, render_ctx: RenderContext) -> None:
         """Draw the content of `self` to the given surface (borderless)."""
 
-        self._refresh_internal_surface(render_ctx)
+        if not self.use_work_surface:
+            if self.k_bg is not None:
+                pg.draw.rect(render_ctx.out_surface, render_ctx.theme[self.k_bg], self.rect)
+
+            viewport = self.rect.clip(render_ctx.clip_rect).clip(render_ctx.out_surface.get_rect())
+            if viewport.width > 0 and viewport.height > 0:
+                output_view = render_ctx.out_surface.subsurface(viewport)
+                offset = (
+                    self.rect.x - self.physics.disp.x - viewport.x,
+                    self.rect.y - self.physics.disp.y - viewport.y,
+                )
+
+                # Element drawing uses absolute rects. Temporarily translate the
+                # subtree into the subsurface's coordinate space and restore it after.
+                translated: list[tuple[Element, pg.Rect]] = []
+                stack = [self.child]
+                while stack:
+                    element = stack.pop()
+                    translated.append((element, element.rect.copy()))
+                    element.rect.move_ip(offset)
+                    stack.extend(element.children)
+                try:
+                    self.child.draw(RenderContext(
+                        out_surface=output_view,
+                        theme=render_ctx.theme,
+                        clip_rect=output_view.get_rect(),
+                    ))
+                finally:
+                    for element, rect in translated:
+                        element.rect = rect
+            return
+
+        if self.auto_refresh and self.use_work_surface:
+            self.refresh_internal_surface(render_ctx.theme)
 
         # Background
         if self.k_bg is not None:
